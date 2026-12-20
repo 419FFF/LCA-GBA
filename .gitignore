@@ -1,0 +1,7 @@
+build/
+baserom*
+*.gba
+*.elf
+*.rom
+*.iso
+asm/
