@@ -1,25 +1,26 @@
 #include "common.h"
 
-typedef unsigned long long UD;
+typedef unsigned long long UDItype;
+typedef enum { CLASS_SNAN, CLASS_QNAN, CLASS_ZERO, CLASS_NUMBER, CLASS_INFINITY } fp_class_type;
 typedef struct {
     unsigned int class;
     unsigned int sign;
     int normal_exp;
-    union { UD ll; } fraction;
-} fpn;
-extern void sub_080197D8(void *, fpn *);
-extern double sub_08019690(fpn *);
-extern UD sub_0801ADAC(UD, UD);
-extern fpn D_03005DE0;
+    union { UDItype ll; } fraction;
+} fp_number_type;
+extern void sub_080197D8(void *, fp_number_type *);    /* unpack_d */
+extern double sub_08019690(fp_number_type *);          /* pack_d */
+extern UDItype sub_0801ADAC(UDItype, UDItype);         /* __muldi3 */
+extern fp_number_type D_03005DE0;                      /* the default NaN */
 
-static inline int isnan_(fpn *x) { return x->class == 0 || x->class == 1; }
-static inline int isinf_(fpn *x) { return x->class == 4; }
-static inline int iszero_(fpn *x) { return x->class == 2; }
+static inline int isnan_(fp_number_type *x) { return x->class == CLASS_SNAN || x->class == CLASS_QNAN; }
+static inline int isinf_(fp_number_type *x) { return x->class == CLASS_INFINITY; }
+static inline int iszero_(fp_number_type *x) { return x->class == CLASS_ZERO; }
 
-static inline fpn *fpmul(fpn *a, fpn *b, fpn *tmp)
+static inline fp_number_type *fpmul(fp_number_type *a, fp_number_type *b, fp_number_type *tmp)
 {
-    UD low = 0;
-    UD high = 0;
+    UDItype low = 0;
+    UDItype high = 0;
 
     if (isnan_(a)) {
         a->sign = a->sign != b->sign;
@@ -50,17 +51,17 @@ static inline fpn *fpmul(fpn *a, fpn *b, fpn *tmp)
         return b;
     }
     {
-        UD nl = a->fraction.ll & 0xffffffff;
-        UD nh = a->fraction.ll >> 32;
-        UD ml = b->fraction.ll & 0xffffffff;
-        UD mh = b->fraction.ll >> 32;
-        UD pp_ll = sub_0801ADAC(ml, nl);
-        UD pp_hl = sub_0801ADAC(mh, nl);
-        UD pp_lh = sub_0801ADAC(ml, nh);
-        UD pp_hh = sub_0801ADAC(mh, nh);
-        UD res2 = 0;
-        UD res0 = 0;
-        UD ps_hh = pp_hl + pp_lh;
+        UDItype nl = a->fraction.ll & 0xffffffff;
+        UDItype nh = a->fraction.ll >> 32;
+        UDItype ml = b->fraction.ll & 0xffffffff;
+        UDItype mh = b->fraction.ll >> 32;
+        UDItype pp_ll = sub_0801ADAC(ml, nl);
+        UDItype pp_hl = sub_0801ADAC(mh, nl);
+        UDItype pp_lh = sub_0801ADAC(ml, nh);
+        UDItype pp_hh = sub_0801ADAC(mh, nh);
+        UDItype res2 = 0;
+        UDItype res0 = 0;
+        UDItype ps_hh = pp_hl + pp_lh;
         if (ps_hh < pp_hl)
             res2 += 0x100000000LL;
         pp_hl = (ps_hh << 32) & 0xffffffff00000000ULL;
@@ -90,6 +91,7 @@ static inline fpn *fpmul(fpn *a, fpn *b, fpn *tmp)
             high |= 1;
         low <<= 1;
     }
+    /* round to nearest even */
     if ((high & 0xff) == 0x80) {
         if (high & 0x100)
             high += 0x80;
@@ -97,15 +99,16 @@ static inline fpn *fpmul(fpn *a, fpn *b, fpn *tmp)
             high += 0x80;
     }
     tmp->fraction.ll = high;
-    tmp->class = 3;
+    tmp->class = CLASS_NUMBER;
     return tmp;
 }
 
+/* libgcc's software double multiplication (__muldf3 from fp-bit.c). */
 double sub_08019B84(double arg_a, double arg_b)
 {
-    fpn a;
-    fpn b;
-    fpn tmp;
+    fp_number_type a;
+    fp_number_type b;
+    fp_number_type tmp;
     sub_080197D8(&arg_a, &a);
     sub_080197D8(&arg_b, &b);
     return sub_08019690(fpmul(&a, &b, &tmp));

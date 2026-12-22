@@ -1,85 +1,92 @@
 #include "common.h"
 
-typedef struct C { u32 prev; u32 head; struct C *fd; struct C *bk; } C;
-extern C D_0300685C, D_03006864;
-extern u32 D_03006C64, D_03006C68;
-extern void sub_0801D420(void *, u32);
-extern void sub_0801DEE4(void);
-extern void sub_0801DEE8(void *);
-#define BIN(i) ((C *)((u8 *)&D_0300685C + (i) * 8))
+typedef struct Chunk { u32 prev_size; u32 size; struct Chunk *fd; struct Chunk *bk; } Chunk;
+extern Chunk D_0300685C;                /* av_: bin headers; its first size field is the bin bitmap */
+extern Chunk D_03006864;                /* last_remainder bin */
+extern u32 D_03006C64, D_03006C68;      /* __malloc_trim_threshold, __malloc_top_pad */
+extern void sub_0801D420(void *, u32);  /* _malloc_trim_r */
+extern void sub_0801DEE4(void);         /* __malloc_lock */
+extern void sub_0801DEE8(void *);       /* __malloc_unlock */
+#define PREV_INUSE 1
+#define SIZE_SZ_2 8
+#define BIN(i) ((Chunk *)((u8 *)&D_0300685C + (i) * 8))
+#define CHUNK_AT(p, off) ((Chunk *)((u8 *)(p) + (off)))
+#define MARK_BIN(i) (D_0300685C.size |= 1 << ((i) / 4))
 
-void sub_0801D260(void *a, void *mem) {
-    C *p, *n;
-    u32 size, nsize, h;
+/* newlib's _free_r: frees a block, merging it with free neighbours and filing the result in a bin. */
+void sub_0801D260(void *reent, void *mem) {
+    Chunk *p, *next;
+    u32 size, nextsize, head;
     s32 idx;
-    C *arena;
-    s32 flag;
-    C *f, *b, *link;
+    Chunk *av;
+    s32 islr;
+    Chunk *fwd, *bck, *link;
     if (mem == 0) return;
     sub_0801DEE4();
-    p = (C *)((u8 *)mem - 8);
-    h = p->head;
-    size = h & ~1;
-    n = (C *)((u8 *)p + size);
-    nsize = n->head & ~3;
-    arena = &D_0300685C;
-    if (n == arena->fd) {
-        size += nsize;
-        if (!(h & 1)) {
-            u32 ps = p->prev;
-            p = (C *)((u8 *)p - ps);
-            size += ps;
-            b = p->bk;
-            f = p->fd;
-            f->bk = b;
-            b->fd = f;
+    p = (Chunk *)((u8 *)mem - SIZE_SZ_2);
+    head = p->size;
+    size = head & ~PREV_INUSE;
+    next = CHUNK_AT(p, size);
+    nextsize = next->size & ~3;
+    av = &D_0300685C;
+    /* merge into the top chunk */
+    if (next == av->fd) {
+        size += nextsize;
+        if (!(head & PREV_INUSE)) {
+            u32 prevsize = p->prev_size;
+            p = (Chunk *)((u8 *)p - prevsize);
+            size += prevsize;
+            bck = p->bk;
+            fwd = p->fd;
+            fwd->bk = bck;
+            bck->fd = fwd;
         }
-        p->head = size | 1;
-        arena->fd = p;
-        if (size >= D_03006C64) sub_0801D420(a, D_03006C68);
-        sub_0801DEE8(a);
+        p->size = size | PREV_INUSE;
+        av->fd = p;
+        if (size >= D_03006C64) sub_0801D420(reent, D_03006C68);
+        sub_0801DEE8(reent);
         return;
     }
-    n->head = nsize;
-    flag = 0;
-    if (!(h & 1)) {
-        u32 ps = p->prev;
-        p = (C *)((u8 *)p - ps);
-        size += ps;
+    next->size = nextsize;
+    islr = 0;
+    if (!(head & PREV_INUSE)) {
+        u32 prevsize = p->prev_size;
+        p = (Chunk *)((u8 *)p - prevsize);
+        size += prevsize;
         link = p->fd;
-        if (link == (C *)((u8 *)arena + 8)) {
-            flag = 1;
+        if (link == (Chunk *)((u8 *)av + 8)) {
+            islr = 1;
         } else {
-            b = p->bk;
-            f = link;
-            f->bk = b;
-            b->fd = f;
+            bck = p->bk;
+            fwd = link;
+            fwd->bk = bck;
+            bck->fd = fwd;
         }
     }
-    if (!(((C *)((u8 *)n + nsize))->head & 1)) {
-        size += nsize;
-        link = n->fd;
-        if (flag == 0 && link == &D_03006864) {
-            flag = 1;
+    if (!(CHUNK_AT(next, nextsize)->size & PREV_INUSE)) {
+        size += nextsize;
+        link = next->fd;
+        if (islr == 0 && link == &D_03006864) {
+            islr = 1;
             link->bk = p;
             link->fd = p;
             p->bk = link;
             p->fd = link;
         } else {
-            b = n->bk;
-            f = link;
-            f->bk = b;
-            b->fd = f;
+            bck = next->bk;
+            fwd = link;
+            fwd->bk = bck;
+            bck->fd = fwd;
         }
     }
-    p->head = size | 1;
+    p->size = size | PREV_INUSE;
     *(u32 *)((u8 *)p + size) = size;
-    if (flag == 0) {
+    if (islr == 0) {
         if (size <= 0x1FF) {
             idx = size >> 3;
-            D_0300685C.head |= 1 << (idx / 4);
-            b = BIN(idx);
-            f = b->fd;
+            MARK_BIN(idx);
+            bck = BIN(idx);
+            fwd = bck->fd;
         } else {
             u32 t = size >> 9;
             if (t == 0) idx = size >> 3;
@@ -89,20 +96,21 @@ void sub_0801D260(void *a, void *mem) {
             else if (t <= 0xAA * 2) idx = (size >> 15) + 0x77;
             else if (t <= 0x554) idx = (size >> 18) + 0x7C;
             else idx = 0x7E;
-            b = BIN(idx);
-            f = b->fd;
-            if (f == b) {
-                D_0300685C.head |= 1 << (idx / 4);
+            bck = BIN(idx);
+            fwd = bck->fd;
+            if (fwd == bck) {
+                MARK_BIN(idx);
             } else {
-                while (f != b && size < (f->head & ~3U))
-                    f = f->fd;
-                b = f->bk;
+                /* large bins are kept sorted by size */
+                while (fwd != bck && size < (fwd->size & ~3U))
+                    fwd = fwd->fd;
+                bck = fwd->bk;
             }
         }
-        p->bk = b;
-        p->fd = f;
-        b->fd = p;
-        f->bk = p;
+        p->bk = bck;
+        p->fd = fwd;
+        bck->fd = p;
+        fwd->bk = p;
     }
-    sub_0801DEE8(a);
+    sub_0801DEE8(reent);
 }
