@@ -1,58 +1,59 @@
 #include "common.h"
 
-struct N {
-    u8 p0[0x30]; s32 f30;
-    u8 p1[0x68]; struct N *f9c; struct N *a0; struct N *a4; u8 pa8[4]; struct N *next; struct N *prev;
-    u8 pb4[0x1C]; s32 d0;
-    u8 pd4[0x56]; u8 f12a; u8 linked;
+struct Object {
+    u8 unk0[0x30]; s32 velY;
+    u8 unk34[0x68]; struct Object *companion; struct Object *parent; struct Object *child; u8 unkA8[4]; struct Object *next; struct Object *prev;
+    u8 unkB4[0x1C]; s32 unkD0;
+    u8 unkD4[0x56]; u8 removed; u8 inList;
 };
-extern struct N *D_030032BC;
-extern u16 D_03003D1A;
-s32 sub_0801A324(double);
+extern struct Object *D_030032BC; /* head of the active object list */
+extern u16 D_03003D1A;            /* number of active objects */
+s32 sub_0801A324(double);         /* double to s32 */
 
-static inline void Unlink(struct N *n)
+static inline void Object_Unlink(struct Object *obj)
 {
-    u8 *addr;
-    u8 *flag;
-    struct N **addr2;
-    struct N **back;
-    u32 linked;
+    u8 *inListAddr;
+    u8 *inListPtr;
+    struct Object **prevAddr;
+    struct Object **prevPtr;
+    u32 inList;
 
-    addr = &n->linked;
-    linked = *addr;
-    flag = addr;
-    if (linked)
+    inListAddr = &obj->inList;
+    inList = *inListAddr;
+    inListPtr = inListAddr;
+    if (inList)
     {
-        struct N **pp;
-        addr2 = &n->prev;
-        pp = (struct N **)*addr2;
-        back = addr2;
-        if (pp) pp = (struct N **)((u8 *)pp + 0xAC);
-        else pp = &D_030032BC;
-        *pp = n->next;
-        if (n->next)
-            n->next->prev = *back;
-        *flag = 0;
+        struct Object **link;
+        prevAddr = &obj->prev;
+        link = (struct Object **)*prevAddr;
+        prevPtr = prevAddr;
+        if (link) link = (struct Object **)((u8 *)link + 0xAC); /* &prev->next */
+        else link = &D_030032BC;
+        *link = obj->next;
+        if (obj->next)
+            obj->next->prev = *prevPtr;
+        *inListPtr = 0;
         D_03003D1A--;
     }
 }
 
-void sub_08003474(struct N *n)
+/* Removes an object from the active list, detaches its parent and child, and removes its companion too. */
+void sub_08003474(struct Object *obj)
 {
-    if (n == 0)
+    if (obj == 0)
         return;
-    n->f12a = 1;
-    Unlink(n);
-    n->d0 = 0;
-    if (n->a4 != 0)
+    obj->removed = 1;
+    Object_Unlink(obj);
+    obj->unkD0 = 0;
+    if (obj->child != 0)
     {
-        struct N *t;
-        n->a4->a0 = 0;
-        t = n->a4;
-        t->f30 = sub_0801A324((double)t->f30 * 51.2);
+        struct Object *child;
+        obj->child->parent = 0;
+        child = obj->child;
+        child->velY = sub_0801A324((double)child->velY * 51.2);
     }
-    if (n->a0 != 0)
-        n->a0->a4 = 0;
-    if (n->f9c != 0)
-        sub_08003474(n->f9c);
+    if (obj->parent != 0)
+        obj->parent->child = 0;
+    if (obj->companion != 0)
+        sub_08003474(obj->companion);
 }

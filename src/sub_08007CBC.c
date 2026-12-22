@@ -1,26 +1,28 @@
 #include "common.h"
 
-struct Q { u8 p[0x125]; u8 f125; };
-struct G {
-    u8 p0[0xA0]; struct Q *a0; struct Q *a4; u8 p1[0x3C]; u8 e4[0x40]; u8 f124;
+struct LinkedActor { u8 unk0[0x125]; u8 events; };
+struct ScriptActor {
+    u8 unk0[0xA0]; struct LinkedActor *linkA; struct LinkedActor *linkB; u8 unkA8[0x3C]; u8 statePlayer[0x40]; u8 events;
 };
-struct H { u8 p[0x1A]; u8 f1a; };
-struct A { u8 a; u8 b; };
-extern struct H *D_03000A18;
-extern struct G *D_030032B8;
+struct LevelState { u8 unk0[0x1A]; u8 mode; };
+struct EventArgs { u8 events; u8 state; };
+extern struct LevelState *D_03000A18;
+extern struct ScriptActor *D_030032B8;
 extern void sub_080116A4(void *, u8);
 
-void sub_08007CBC(struct A *arg) {
-    struct A *p = arg;
-    if (D_03000A18->f1a != 5) {
-        if (D_030032B8->a0 != NULL)
-            D_030032B8->f124 |= D_030032B8->a0->f125;
-        if (D_030032B8->a4 != NULL)
-            D_030032B8->f124 |= D_030032B8->a4->f125;
-        if (D_030032B8->f124 & arg->a)
-            sub_080116A4(D_030032B8->e4, arg->b);
+// Script command: switches the actor to a new state when the awaited events have happened.
+// Events of linked actors count too, except in mode 5, where the actor's own events must match exactly.
+void sub_08007CBC(struct EventArgs *args) {
+    struct EventArgs *exactArgs = args;
+    if (D_03000A18->mode != 5) {
+        if (D_030032B8->linkA != NULL)
+            D_030032B8->events |= D_030032B8->linkA->events;
+        if (D_030032B8->linkB != NULL)
+            D_030032B8->events |= D_030032B8->linkB->events;
+        if (D_030032B8->events & args->events)
+            sub_080116A4(D_030032B8->statePlayer, args->state);
     } else {
-        if (D_030032B8->f124 == p->a)
-            sub_080116A4(D_030032B8->e4, p->b);
+        if (D_030032B8->events == exactArgs->events)
+            sub_080116A4(D_030032B8->statePlayer, exactArgs->state);
     }
 }

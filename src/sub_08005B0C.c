@@ -1,35 +1,34 @@
 #include "common.h"
 
-struct O5B0C { u8 p0[0x20]; s32 x; u8 p1[4]; s32 z; s32 vx; u8 p2[4]; s32 vz; u8 p3[0x3C]; s32 spd; u8 p4[0xC6]; s8 dir; };
-struct T5B0C { u8 p0[0x20]; s32 x; u8 p1[4]; s32 z; };
-extern struct T5B0C *D_03000A1C;
-extern s32 sub_080193AC(s32, s32);
-extern u16 sub_0801934C(s16, s16);
+extern struct GameObject *D_03000A1C; /* the player */
+extern s32 sub_080193AC(s32, s32);     /* signed division */
+extern u16 sub_0801934C(s16, s16);     /* BIOS ArcTan2 */
 
-void sub_08005B0C(struct O5B0C *o)
+/* Sets the object's ground velocity directly away from the player and turns it to face that way. */
+void sub_08005B0C(struct GameObject *obj)
 {
-    s32 d[3];
-    s32 v[3];
-    s32 dist, ax, az, dx, dz;
-    s32 *out;
+    s32 delta[3];
+    s32 dir[3];
+    s32 dist, distX, distZ, dx, dz;
+    s32 *dirOut;
     s32 angle;
 
-    d[0] = (dx = (o->x - D_03000A1C->x) << 8);
-    d[2] = (dz = (o->z - D_03000A1C->z) << 8);
-    ax = D_03000A1C->x - o->x;
-    if (ax < 0)
-        ax = -ax;
-    az = D_03000A1C->z - o->z;
-    if (az < 0)
-        az = -az;
-    dist = ax + az;
-    out = v;
-    out[0] = sub_080193AC(dx, dist);
-    out[2] = sub_080193AC(dz, dist);
-    o->vx = (v[0] * o->spd) / 256;
-    o->vz = (v[2] * o->spd) / 256;
-    angle = 0x16000 - sub_0801934C(v[0], v[2]);
+    delta[0] = (dx = (obj->x - D_03000A1C->x) << 8);
+    delta[2] = (dz = (obj->z - D_03000A1C->z) << 8);
+    distX = D_03000A1C->x - obj->x;
+    if (distX < 0)
+        distX = -distX;
+    distZ = D_03000A1C->z - obj->z;
+    if (distZ < 0)
+        distZ = -distZ;
+    dist = distX + distZ;
+    dirOut = dir;
+    dirOut[0] = sub_080193AC(dx, dist);
+    dirOut[2] = sub_080193AC(dz, dist);
+    obj->velX = (dir[0] * obj->speed) / 256;
+    obj->velZ = (dir[2] * obj->speed) / 256;
+    angle = 0x16000 - sub_0801934C(dir[0], dir[2]);
     angle &= 0xFFFF;
-    angle /= 0x4000;
-    o->dir = angle;
+    angle /= ANGLE_QUARTER;
+    obj->direction = angle;
 }

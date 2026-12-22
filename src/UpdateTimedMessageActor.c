@@ -10,7 +10,7 @@ s32 sub_08000D58(s32);
 void sub_0801AF24(void *, void *, s32);
 void sub_080006FC(void *, s32, s32, s32, s32);
 
-void sub_0800C7C0(u8 *o) {
+void UpdateTimedMessageActor(u8 *o) {
     s32 t;
     u16 c;
     s16 *tab;

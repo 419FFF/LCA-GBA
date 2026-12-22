@@ -329,7 +329,7 @@
 <g><title>sub_08006B74: {&#x27;matched&#x27;: 1}</title>
 <rect x="250.000" y="170" width="8.000" height="8" fill="#238636"/>
 </g>
-<g><title>sub_08006C20: {&#x27;matched&#x27;: 1}</title>
+<g><title>ScriptCmd_SetLocalVar: {&#x27;matched&#x27;: 1}</title>
 <rect x="260.000" y="170" width="8.000" height="8" fill="#238636"/>
 </g>
 <g><title>sub_08006CC8: {&#x27;matched&#x27;: 1}</title>
@@ -776,7 +776,7 @@
 <g><title>sub_0800C6D0: {&#x27;matched&#x27;: 1}</title>
 <rect x="140.000" y="190" width="8.000" height="8" fill="#238636"/>
 </g>
-<g><title>sub_0800C7C0: {&#x27;matched&#x27;: 1}</title>
+<g><title>UpdateTimedMessageActor: {&#x27;matched&#x27;: 1}</title>
 <rect x="150.000" y="190" width="8.000" height="8" fill="#238636"/>
 </g>
 <g><title>sub_0800C888: {&#x27;matched&#x27;: 1}</title>
@@ -956,7 +956,7 @@
 <g><title>sub_080135D8: {&#x27;matched&#x27;: 1}</title>
 <rect x="740.000" y="190" width="8.000" height="8" fill="#238636"/>
 </g>
-<g><title>sub_08013734: {&#x27;matched&#x27;: 1}</title>
+<g><title>DrawFourItemMenu: {&#x27;matched&#x27;: 1}</title>
 <rect x="750.000" y="190" width="8.000" height="8" fill="#238636"/>
 </g>
 <g><title>sub_080137E0: {&#x27;matched&#x27;: 1}</title>
@@ -1490,7 +1490,7 @@
 <g><title>sub_0801C100: {&#x27;matched&#x27;: 1}</title>
 <rect x="120.000" y="220" width="8.000" height="8" fill="#238636"/>
 </g>
-<g><title>sub_0801C170: {&#x27;matched&#x27;: 1}</title>
+<g><title>__swsetup: {&#x27;matched&#x27;: 1}</title>
 <rect x="130.000" y="220" width="8.000" height="8" fill="#238636"/>
 </g>
 <g><title>sub_0801D070: {&#x27;matched&#x27;: 1}</title>

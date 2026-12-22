@@ -6,7 +6,7 @@ extern u32 D_03006844;
 extern void sub_0801D200(struct Re *);
 extern void sub_0801D260(struct Re *);
 extern void sub_0801D7B8(struct F *);
-int sub_0801C170(struct F *f)
+int __swsetup(struct F *f)
 {
   s32 t;
   if (f->re == 0) { f->re = (struct Re *) D_03006844; }

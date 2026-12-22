@@ -1,26 +1,33 @@
 #include "common.h"
 
-struct P { s32 x; s32 y; s32 z; };
-extern s32 sub_080193AC(s32, s32);
-extern u16 sub_0801934C(s16, s16);
-void sub_08005140(u8 *o, struct P *t)
+struct Vec3 { s32 x; s32 y; s32 z; };
+/* The fields of GameObject used here; moveX/moveZ are the velocity toward the target. */
+typedef struct {
+    u8 unk0[0x20]; s32 x, y, z; u8 unk2C[0x18]; s32 moveX, moveY, moveZ;
+    u8 unk50[0x24]; s32 speed; u8 unk78[0xC6]; s8 direction;
+} Mover;
+extern s32 sub_080193AC(s32, s32); /* BIOS Div */
+extern u16 sub_0801934C(s16, s16); /* BIOS ArcTan2 */
+
+/* Turns an object to face the target on the x/z plane and sets its velocity toward it at its speed. */
+void sub_08005140(Mover *obj, struct Vec3 *target)
 {
-  struct P d, v;
-  struct P *vp;
-  s32 dist, a, b, r, dx, dz;
-  d.x = (dx = (t->x - *(s32 *)(o+0x20)) << 8);
-  d.z = (dz = (t->z - *(s32 *)(o+0x28)) << 8);
-  a = *(s32 *)(o+0x20) - t->x;
-  if (a < 0) a = -a;
-  b = *(s32 *)(o+0x28) - t->z;
-  if (b < 0) b = -b;
-  dist = a + b;
-  vp = &v;
-  vp->x = sub_080193AC(dx, dist);
-  vp->z = sub_080193AC(dz, dist);
-  r = (0x16000 - sub_0801934C(vp->x, vp->z)) & 0xFFFF;
-  r /= 0x4000;
-  *(s8 *)(o+0x13E) = r;
-  *(s32 *)(o+0x44) = (vp->x * *(s32 *)(o+0x74)) / 256;
-  *(s32 *)(o+0x4C) = (vp->z * *(s32 *)(o+0x74)) / 256;
+  struct Vec3 delta, dir;
+  struct Vec3 *dirPtr;
+  s32 dist, absX, absZ, facing, dx, dz;
+  delta.x = (dx = (target->x - obj->x) << 8);
+  delta.z = (dz = (target->z - obj->z) << 8);
+  absX = obj->x - target->x;
+  if (absX < 0) absX = -absX;
+  absZ = obj->z - target->z;
+  if (absZ < 0) absZ = -absZ;
+  dist = absX + absZ;
+  dirPtr = &dir;
+  dirPtr->x = sub_080193AC(dx, dist);
+  dirPtr->z = sub_080193AC(dz, dist);
+  facing = (0x16000 - sub_0801934C(dirPtr->x, dirPtr->z)) & 0xFFFF;
+  facing /= ANGLE_QUARTER;
+  obj->direction = facing;
+  obj->moveX = (dirPtr->x * obj->speed) / 256;
+  obj->moveZ = (dirPtr->z * obj->speed) / 256;
 }

@@ -9,7 +9,7 @@ extern u8 D_08033CA8[];
 extern int sub_08000D58(int);
 extern void sub_0801AF24(void *, void *, ...);
 extern void sub_080006FC(void *, int, int, int, int);
-void sub_08013734(void) {
+void DrawFourItemMenu(void) {
     sub_0801AF24((void *)D_0300410C->q->f[1], D_08033CA0, sub_08000D58(0x18));
     sub_0801AF24((void *)D_0300410C->q->f[6], D_08033CA0, sub_08000D58(0x19));
     sub_0801AF24((void *)D_0300410C->q->f[11], D_08033CA0, sub_08000D58(0x16));

@@ -13,7 +13,7 @@ typedef struct {
 #define __SERR 0x0040
 #define __SSTR 0x0200   /* string buffer */
 #define BUFSIZ 1024
-extern int sub_0801C170(SFILE *);                           /* __swsetup */
+extern int __swsetup(SFILE *);                           /* __swsetup */
 extern int sub_0801D070(SFILE *);                           /* fflush */
 extern void *sub_0801DDDC(const void *, int, u32);          /* memchr */
 extern void *sub_0801DE5C(void *, const void *, u32);       /* memmove */
@@ -40,7 +40,7 @@ int sub_0801D4E0(fp, uio)
         int t = __SWR;
         int e = fp->_flags;
         t &= e;
-        if ((t == 0 || fp->_bf._base == 0) && sub_0801C170(fp))
+        if ((t == 0 || fp->_bf._base == 0) && __swsetup(fp))
             return -1;
     }
     /* FAKEMATCH: this is just iov = uio->uio_iov; len = 0; */

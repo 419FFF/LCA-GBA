@@ -1,52 +1,61 @@
 #include "common.h"
 
-typedef struct { u32 x0; u32 x4; u32 x8; u8 xC; u8 xD; s8 xE; s8 xF; u8 pad[0x6C]; u8 data[1]; } Src;
+/* XM-style instrument with its single sample; the sample data follows the header. */
 typedef struct {
-    u32 f0; u8 *f4; u32 f8; u32 fC; u32 f10; s32 f14; s32 f18; u32 f1C; Src *f20;
-    u32 f24; s32 f28; s32 f2C; s32 f30; u32 f34; s32 f38; s32 f3C;
-    u8 pad40[0x18]; u32 f58; u32 f5C; u32 f60; u32 f64; u32 f68; u32 f6C; u32 f70; u32 f74; u32 f78;
-} Obj;
-typedef struct { u8 pad[0x44]; Src **tbl; } Glob;
-typedef struct { u32 a; u32 b; u32 c; u32 d; } Arg;
-extern Glob D_03005BC4;
+    u32 length; u32 loopStart; u32 loopLength;  /* loopLength 0 = no loop */
+    u8 volume; u8 panning; s8 finetune; s8 relativeNote;
+    u8 unk10[0x6C]; u8 data[1];
+} Instrument;
+typedef struct {
+    u32 flags; u8 *samplePos; u32 unk8; u32 sampleFraction; u32 unk10; s32 sampleEnd; s32 loopLength;
+    u32 unk1C; Instrument *instrument;
+    u32 unk24; s32 unk28; s32 relativeNote; s32 finetune; u32 unk34; s32 volume; s32 pan;
+    u8 unk40[0x18]; u32 fadeoutVolume; u32 volumeEnvelopeTick; u32 unk60; u32 unk64; u32 envelopeVolume;
+    u32 panEnvelopeTick; u32 unk70; u32 unk74; u32 envelopePan;
+} Channel;
+typedef struct { u8 unk0[0x44]; Instrument **instruments; } Player;
+typedef struct { u32 note; u32 instrument; u32 volumeColumn; u32 effect; } Cell;
+extern Player D_03005BC4;
 
-void sub_08018CAC(Obj *o, Arg *arg) {
-    s32 idx = arg->b;
-    u32 d = arg->d;
-    u32 a = arg->a;
-    if (idx != 0) {
-        Src *s;
-        u8 *base;
+/* Applies the note and instrument fields of a song cell to a channel. */
+void sub_08018CAC(Channel *chan, Cell *cell) {
+    s32 instrumentNum = cell->instrument;
+    u32 effect = cell->effect;
+    u32 note = cell->note;
+    if (instrumentNum != 0) {
+        Instrument *inst;
+        u8 *sample;
         u32 t;
-        s = o->f20 = D_03005BC4.tbl[idx - 1];
-        base = s->data;
-        o->f38 = s->xC;
-        t = s->xD;
-        o->f3C = (t >> 1) - 0x40;
-        o->f0 |= 0x10;
-        t = s->x8;
-        o->f14 = (s32)(base + (t != 0 ? s->x4 + t : s->x0));
-        o->f18 = s->x8;
-        o->f2C = s->xF;
-        if (a != 0) {
-            if (d != 3 && d != 5) {
-                o->f4 = base;
-                o->fC = 0;
-                o->f30 = s->xE;
+        inst = chan->instrument = D_03005BC4.instruments[instrumentNum - 1];
+        sample = inst->data;
+        chan->volume = inst->volume;
+        t = inst->panning;
+        chan->pan = (t >> 1) - MUSIC_PAN_MAX;
+        chan->flags |= MUSIC_CHANNEL_MIX_DIRTY;
+        t = inst->loopLength;
+        chan->sampleEnd = (s32)(sample + (t != 0 ? inst->loopStart + t : inst->length));
+        chan->loopLength = inst->loopLength;
+        chan->relativeNote = inst->relativeNote;
+        if (note != 0) {
+            /* effects 3 and 5 are tone portamento: the sample keeps playing */
+            if (effect != 3 && effect != 5) {
+                chan->samplePos = sample;
+                chan->sampleFraction = 0;
+                chan->finetune = inst->finetune;
             }
         } else {
-            o->f58 = 0xFFFF;
-            o->f5C = a;
-            o->f68 = 0x40;
-            o->f60 = a;
-            o->f64 = a;
-            o->f6C = a;
-            o->f78 = 0x20;
-            o->f70 = a;
-            o->f74 = a;
+            chan->fadeoutVolume = 0xFFFF;
+            chan->volumeEnvelopeTick = note;
+            chan->envelopeVolume = MUSIC_VOLUME_MAX;
+            chan->unk60 = note;
+            chan->unk64 = note;
+            chan->panEnvelopeTick = note;
+            chan->envelopePan = 32;
+            chan->unk70 = note;
+            chan->unk74 = note;
         }
-    } else if (a != 0 && a != 0x61 && d == 0) {
-        o->f4 = o->f20->data;
-        o->fC = d;
+    } else if (note != 0 && note != 97 /* key off */ && effect == 0) {
+        chan->samplePos = chan->instrument->data;
+        chan->sampleFraction = effect;
     }
 }
