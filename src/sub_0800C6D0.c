@@ -1,40 +1,42 @@
 #include "common.h"
 
 typedef struct { s32 x, y, z; } V3;
-typedef struct { s32 h[3]; } H;
-typedef struct { u8 p0[0x20]; V3 pos; u8 p1[0x34]; s32 lim; u8 p2[0x58]; H *hp; } Tgt;
+typedef struct { s32 extent[3]; } Hitbox;
+typedef struct { u8 p0[0x20]; V3 pos; u8 p1[0x34]; s32 floor; u8 p2[0x58]; Hitbox *hitbox; } Carrier;
 typedef struct {
-    u8 p0[0x14]; s32 x14; s32 x18; s32 x1C; s32 x20; u8 p1[4]; s32 x28; u8 p2[0x34]; s32 x60;
-    u8 p3[0x44]; Tgt *t;
-} Obj;
-s32 sub_0800ADC8(s32, s32);
-void sub_080048BC(Obj *, void *);
-void sub_0800C6D0(Obj *o) {
-    Tgt **tp = &o->t;
-    V3 v = (*tp)->pos;
-    s32 w = v.y + (*tp)->hp->h[2];
-    if (sub_0800ADC8(v.x, v.z + 0x400) < (*tp)->lim) {
-        o->x1C -= 0x400;
-        o->x18 = w;
-        sub_080048BC(o, &o->x14);
-        o->x60 = sub_0800ADC8(o->x20, o->x28);
+    u8 p0[0x14]; s32 newX; s32 newY; s32 newZ; s32 x; u8 p1[4]; s32 z; u8 p2[0x34]; s32 floor;
+    u8 p3[0x44]; Carrier *carrier;
+} Object;
+s32 sub_0800ADC8(s32, s32);            /* floor height at (x, z) */
+void sub_080048BC(Object *, void *);   /* move object to a position */
+
+/* Puts the object on top of its carrier, shifting it away from each side where the floor is below the carrier's. */
+void sub_0800C6D0(Object *object) {
+    Carrier **carrier = &object->carrier;
+    V3 center = (*carrier)->pos;
+    s32 top = center.y + (*carrier)->hitbox->extent[2];
+    if (sub_0800ADC8(center.x, center.z + 0x400) < (*carrier)->floor) {
+        object->newZ -= 0x400;
+        object->newY = top;
+        sub_080048BC(object, &object->newX);
+        object->floor = sub_0800ADC8(object->x, object->z);
     }
-    if (sub_0800ADC8(v.x, v.z - 0x400) < (*tp)->lim) {
-        o->x1C += 0x400;
-        o->x18 = w;
-        sub_080048BC(o, &o->x14);
-        o->x60 = sub_0800ADC8(o->x20, o->x28);
+    if (sub_0800ADC8(center.x, center.z - 0x400) < (*carrier)->floor) {
+        object->newZ += 0x400;
+        object->newY = top;
+        sub_080048BC(object, &object->newX);
+        object->floor = sub_0800ADC8(object->x, object->z);
     }
-    if (sub_0800ADC8(v.x + 0x400, v.z) < (*tp)->lim) {
-        o->x14 -= 0x400;
-        o->x18 = w;
-        sub_080048BC(o, &o->x14);
-        o->x60 = sub_0800ADC8(o->x20, o->x28);
+    if (sub_0800ADC8(center.x + 0x400, center.z) < (*carrier)->floor) {
+        object->newX -= 0x400;
+        object->newY = top;
+        sub_080048BC(object, &object->newX);
+        object->floor = sub_0800ADC8(object->x, object->z);
     }
-    if (sub_0800ADC8(v.x - 0x400, v.z) < (*tp)->lim) {
-        o->x14 += 0x400;
-        o->x18 = w;
-        sub_080048BC(o, &o->x14);
-        o->x60 = sub_0800ADC8(o->x20, o->x28);
+    if (sub_0800ADC8(center.x - 0x400, center.z) < (*carrier)->floor) {
+        object->newX += 0x400;
+        object->newY = top;
+        sub_080048BC(object, &object->newX);
+        object->floor = sub_0800ADC8(object->x, object->z);
     }
 }

@@ -1,19 +1,21 @@
 #include "common.h"
 
 typedef struct malloc_chunk { u32 prev_size; u32 size; struct malloc_chunk *fd; struct malloc_chunk *bk; } *mchunkptr;
-extern mchunkptr D_0300685C[];
-extern u32 D_03006C68;
-extern char *D_03006C6C;
-extern u32 D_03006C70;
-extern u32 D_03006C74;
-extern u32 D_03006C78;
-extern char *sub_0801E800(void *, int);
-extern void sub_0801D260(void *, void *);
+extern mchunkptr D_0300685C[];  /* bin headers (av_) */
+extern u32 D_03006C68;          /* top_pad */
+extern char *D_03006C6C;        /* sbrk_base */
+extern u32 D_03006C70;          /* max_sbrked_mem */
+extern u32 D_03006C74;          /* max_total_mem */
+extern u32 D_03006C78;          /* sbrked_mem */
+extern char *sub_0801E800(void *, int);     /* _sbrk_r */
+extern void sub_0801D260(void *, void *);   /* _free_r */
 #define top (D_0300685C[2])
 #define initial_top ((mchunkptr)D_0300685C)
 #define chunksize(p) ((p)->size & ~3)
 #define chunk_at_offset(p, s) ((mchunkptr)(((char *)(p)) + (s)))
 #define set_head(p, s) ((p)->size = (s))
+
+/* newlib's malloc_extend_top: gets more memory from sbrk so that the top chunk can hold nb bytes. */
 void sub_0801D894(void *reent, u32 nb)
 {
     char *brk;

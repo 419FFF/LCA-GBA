@@ -1,41 +1,43 @@
 #include "common.h"
 
-volatile unsigned short sub_08000344(u8 *tbl, s32 n, s32 last, u8 *out)
+/* Huffman-decodes string number first + skip from a packed string table into out.
+ * Table: symbol count, 32 per-length code counts, 32 u16 first codes, symbols, 24-bit string offsets. */
+volatile unsigned short sub_08000344(u8 *table, s32 first, s32 skip, u8 *out)
 {
-  u8 *new_var3;
-  u8 *syms;
-  int new_var4;
+  u8 *offsets;
+  u8 *symbols;
+  int one;
   u8 *src;
-  u8 *ent;
+  u8 *entry;
   s32 i;
-  s32 off;
+  s32 symbolBase;
   s32 code;
-  s32 k;
-  s32 new_var2;
+  s32 length;
+  s32 temp;
   s32 bit;
-  u8 *lim;
-  u8 *new_var;
+  u8 *firstCode;
+  u8 *firstCodes;
   bit = 0;
-  syms = tbl + 0x61;
-  new_var3 = syms + tbl[0];
-  new_var2 = n * 3;
-  ent = new_var3 + new_var2;
-  new_var2 = last;
-  src = ((tbl + ent[0]) + (ent[1] << 8)) + (ent[2] << 16);
+  symbols = table + 0x61;
+  offsets = symbols + table[0];
+  temp = first * 3;
+  entry = offsets + temp;
+  temp = skip;
+  src = ((table + entry[0]) + (entry[1] << 8)) + (entry[2] << 16);
   i = 0;
-  if (i <= new_var2)
+  if (i <= temp)
   {
     do
     {
       s32 next = i + 1;
-      new_var = tbl + 0x21;
+      firstCodes = table + 0x21;
       do
       {
-        code = (off = 0);
-        k = 0;
-        lim = new_var;
+        code = (symbolBase = 0);
+        length = 0;
+        firstCode = firstCodes;
         {
-          s32 l;
+          s32 limit;
           next_bit:
           code = (code << 1) | (((*src) >> bit) & 1);
           bit++;
@@ -44,15 +46,15 @@ volatile unsigned short sub_08000344(u8 *tbl, s32 n, s32 last, u8 *out)
             src++;
             bit = 0;
           }
-          l = lim[0] + (lim[1] << 8);
-          if (code >= l)
+          limit = firstCode[0] + (firstCode[1] << 8);
+          if (code >= limit)
           {
-            code = syms[(code - l) + off];
-            if (i == last)
+            code = symbols[(code - limit) + symbolBase];
+            if (i == skip)
             {
               *(out++) = code;
             }
-            if (code || new_var2)
+            if (code || temp)
             {
               goto decoded;
             }
@@ -61,10 +63,10 @@ volatile unsigned short sub_08000344(u8 *tbl, s32 n, s32 last, u8 *out)
               goto decoded;
             }
           }
-          off += tbl[(new_var4 = 1) + k];
-          lim += 2;
-          k++;
-          if (k <= 31)
+          symbolBase += table[(one = 1) + length];
+          firstCode += 2;
+          length++;
+          if (length <= 31)
           {
             goto next_bit;
           }
@@ -75,6 +77,6 @@ volatile unsigned short sub_08000344(u8 *tbl, s32 n, s32 last, u8 *out)
       while (code != 0);
       i = next;
     }
-    while (i <= last);
+    while (i <= skip);
   }
 }

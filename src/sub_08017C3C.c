@@ -1,149 +1,150 @@
 #include "common.h"
 
-struct Ch
+struct Sound
 {
-  s32 f0;
-  s32 f4;
-  u32 f8;
-  s32 fC;
-  s32 f10;
-  s32 f14;
-  s32 f18;
-  u32 f1C;
+  s32 done;
+  s32 sample;
+  u32 priority;
+  s32 loopStart;
+  s32 volume;
+  s32 pan;
+  s32 rate;
+  u32 unk1C;
 };
 struct Voice
 {
-  s32 f0;
-  s32 f4;
-  u32 f8;
-  s32 fC;
-  s32 f10;
-  s32 f14;
-  s32 f18;
-  u32 f1C;
-  s32 f20;
-  s32 f24;
-  struct Ch *f28;
-  s32 f2C;
-  s32 f30;
-  s32 f34;
+  s32 position;
+  s32 start;
+  u32 leftVolume;
+  s32 unkC;
+  s32 step;
+  s32 end;
+  s32 loopLength;
+  u32 rightVolume;
+  s32 restart;
+  s32 priority;
+  struct Sound *sound;
+  s32 rate;
+  s32 baseVolume;
+  s32 pan;
   s32 pad[(0x7C / 4) - 14];
 };
-struct Eng
+struct Mixer
 {
-  s32 f0;
-  s32 f4;
-  s32 pad[3];
-  s32 f14;
-  s32 pad2[4];
-  s32 f28;
-  s32 f2C;
+  s32 unk0;
+  s32 outputRate;
+  s32 unk8[3];
+  s32 stereo;
+  s32 unk18[4];
+  s32 voiceCount;
+  s32 firstVoice;
 };
-struct Ent
+struct Sample
 {
-  s32 off;
-  s32 len;
-  s32 f8;
+  s32 offset;
+  s32 length;
+  s32 rate;
 };
-extern struct Eng D_030047DC;
+extern struct Mixer D_030047DC;
 extern struct Voice D_0300530C[];
 extern struct 
 {
-  u8 *e;
-  u32 m;
+  u8 *samples; /* table of struct Sample, offsets relative to it */
+  u32 masterVolume;
 } D_03005D84;
-extern struct Voice *sub_08017478(s32);
-extern void sub_080184F4(struct Ch *);
-extern s32 sub_08019358(s32, s32);
-inline s32 inline_fn(struct Ch *arg0)
+extern struct Voice *sub_08017478(s32);      /* find a voice for a priority */
+extern void sub_080184F4(struct Sound *);    /* stop a sound */
+extern s32 sub_08019358(s32, s32);           /* Div */
+inline s32 inline_fn(struct Sound *sound)
 {
-  return arg0->f14;
+  return sound->pan;
 }
 
-void sub_08017C3C(struct Ch *ch)
+/* Starts a sound: reuses the voice already playing it, or takes a free one, and sets up its sample, pitch and volume. */
+void sub_08017C3C(struct Sound *sound)
 {
-  struct Voice *v;
-  s32 idx;
-  s32 n;
-  s32 a;
-  s32 b;
-  s32 c;
-  s32 d;
-  s32 t;
-  if (ch != 0)
+  struct Voice *voice;
+  s32 sampleIndex;
+  s32 voicesLeft;
+  s32 start;
+  s32 end;
+  s32 loopLength;
+  s32 loopStart;
+  s32 rate;
+  if (sound != 0)
   {
-    struct Voice *q = &D_0300530C[D_030047DC.f2C];
-    n = D_030047DC.f28;
-    if (n != 0)
+    struct Voice *other = &D_0300530C[D_030047DC.firstVoice];
+    voicesLeft = D_030047DC.voiceCount;
+    if (voicesLeft != 0)
     {
       do
       {
-        if (q->f28 == ch)
+        if (other->sound == sound)
         {
-          v = q;
-          goto chk;
+          voice = other;
+          goto found;
         }
-        n--;
-        q++;
+        voicesLeft--;
+        other++;
       }
-      while (n != 0);
+      while (voicesLeft != 0);
     }
-    ch->f0 = 1;
+    sound->done = 1;
   }
-  v = 0;
-  chk:
-  if (v != 0)
+  voice = 0;
+  found:
+  if (voice != 0)
   {
-    sub_080184F4(ch);
+    sub_080184F4(sound);
   }
   else
   {
-    v = sub_08017478(ch->f8);
+    voice = sub_08017478(sound->priority);
   }
 
-  if (v != 0)
+  if (voice != 0)
   {
-    struct Ent *e;
-    idx = ch->f4;
-    v->f24 = ch->f8;
-    v->f28 = ch;
-    a = (s32) D_03005D84.e;
-    e = (struct Ent *) ((idx * 12) + ((s32) D_03005D84.e));
-    a += e->off;
-    v->f4 = a;
-    v->f20 = a;
-    b = a + e->len;
-    v->f14 = b;
-    v->fC = 0;
-    d = ch->fC;
-    if (d >= 0)
+    struct Sample *sample;
+    sampleIndex = sound->sample;
+    voice->priority = sound->priority;
+    voice->sound = sound;
+    start = (s32) D_03005D84.samples;
+    sample = (struct Sample *) ((sampleIndex * 12) + ((s32) D_03005D84.samples));
+    start += sample->offset;
+    voice->start = start;
+    voice->restart = start;
+    end = start + sample->length;
+    voice->end = end;
+    voice->unkC = 0;
+    loopStart = sound->loopStart;
+    if (loopStart >= 0)
     {
-      c = (b - a) - d;
+      loopLength = (end - start) - loopStart;
     }
     else
     {
-      c = 0;
+      loopLength = 0;
     }
-    v->f18 = c;
-    t = ch->f18;
-    if (t == 0)
+    voice->loopLength = loopLength;
+    rate = sound->rate;
+    if (rate == 0)
     {
-      t = (((struct Ent *) D_03005D84.e) + idx)->f8;
+      rate = (((struct Sample *) D_03005D84.samples) + sampleIndex)->rate;
     }
-    v->f2C = t;
-    v->f10 = sub_08019358(t << 12, D_030047DC.f4) << 4;
-    v->f30 = ch->f10;
-    v->f34 = inline_fn(ch);
-    if (D_030047DC.f14 != 0)
+    voice->rate = rate;
+    voice->step = sub_08019358(rate << 12, D_030047DC.outputRate) << 4;
+    voice->baseVolume = sound->volume;
+    voice->pan = inline_fn(sound);
+    if (D_030047DC.stereo != 0)
     {
-      v->f8 = ((ch->f10 * (0x40 - inline_fn(ch))) * D_03005D84.m) >> 14;
-      v->f1C = (D_03005D84.m * (ch->f10 * (inline_fn(ch) + 0x40))) >> 14;
+      voice->leftVolume = ((sound->volume * (0x40 - inline_fn(sound))) * D_03005D84.masterVolume) >> 14;
+      voice->rightVolume = (D_03005D84.masterVolume * (sound->volume * (inline_fn(sound) + 0x40))) >> 14;
     }
     else
     {
-      v->f8 = (ch->f10 * D_03005D84.m) >> 8;
+      voice->leftVolume = (sound->volume * D_03005D84.masterVolume) >> 8;
     }
-    v->f0 = 0;
-    ch->f0 = 0;
+    voice->position = 0;
+    sound->done = 0;
   }
 }

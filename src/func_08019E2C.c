@@ -2,15 +2,15 @@
 
 typedef unsigned long long u64x;
 typedef struct {
-    int class;
+    int class;                      /* 0/1 NaN, 2 zero, 4 infinity */
     unsigned int sign;
     int normal_exp;
     u64x fraction;
 } __attribute__((packed, aligned(4))) fpn;
 
-extern fpn D_03005DE0;
-extern void sub_080197D8(double *, fpn *);
-extern double sub_08019690(fpn *);
+extern fpn D_03005DE0;              /* the default NaN */
+extern void sub_080197D8(double *, fpn *);  /* unpack */
+extern double sub_08019690(fpn *);          /* pack */
 
 static inline int isnan_(fpn *x) { return x->class == 0 || x->class == 1; }
 static inline int isinf_(fpn *x) { return x->class == 4; }
@@ -53,6 +53,7 @@ static inline fpn *fpdiv_parts(fpn *a, fpn *b)
         numerator *= 2;
         a->normal_exp--;
     }
+    /* long division, one quotient bit per step */
     bit = 0x1000000000000000ULL;
     quotient = 0;
     while (bit) {
@@ -64,6 +65,7 @@ static inline fpn *fpdiv_parts(fpn *a, fpn *b)
         numerator *= 2;
     }
 
+    /* round the guard bits to nearest even */
     if ((quotient & 0xff) == 0x80) {
         if (quotient & 0x100)
             quotient += 0x80;
@@ -75,6 +77,7 @@ static inline fpn *fpdiv_parts(fpn *a, fpn *b)
     return a;
 }
 
+/* libgcc's __divdf3: software double-precision division. */
 double func_08019E2C(double arg_a, double arg_b)
 {
     fpn a;

@@ -1,78 +1,79 @@
 #include "common.h"
 
-struct E
+struct Layer
 {
-  u16 *p[4];
+  u16 *unk0[4];            /* [3] is the layer's tile map */
   u8 pad[0x34 - 16];
 };
-struct G
+struct Game
 {
-  u8 pad[0x17];
-  u8 f17;
-  u8 pad2[0x78 - 0x18];
-  struct E e[1];
+  u8 pad0[0x17];
+  u8 textLayer;
+  u8 pad18[0x78 - 0x18];
+  struct Layer layers[1];
 };
-extern struct G *D_03000A18;
-void sub_08012680(u8 a, u8 b, u8 c)
+extern struct Game *D_03000A18;
+/* Draws a text box frame, width x height tiles inside the border, centred horizontally at the given tile row. */
+void sub_08012680(u8 row, u8 width, u8 height)
 {
-  u8 *base = (u8 *) D_03000A18->e[D_03000A18->f17].p[3];
-  int new_var;
-  s32 t = (a << 5) + 0xF;
-  u16 *map = (u16 *) (base + (((t - (b >> 1)) * 2) - 0x42));
-  u16 i;
-  u16 j;
-  for (i = 0; i < (c + 2); i++)
+  u8 *base = (u8 *) D_03000A18->layers[D_03000A18->textLayer].unk0[3];
+  int mapWidth;
+  s32 center = (row << 5) + 0xF;
+  u16 *map = (u16 *) (base + (((center - (width >> 1)) * 2) - 0x42));
+  u16 y;
+  u16 x;
+  for (y = 0; y < (height + 2); y++)
   {
-    for (j = 0; j < (b + 2); j++)
+    for (x = 0; x < (width + 2); x++)
     {
-      if (i == 0)
+      if (y == 0)
       {
-        if (j == 0)
+        if (x == 0)
         {
           map[0] = 0xE003;
         }
         else
-          if (j == (b + 1))
+          if (x == (width + 1))
         {
-          map[(i * 32) + j] = 0xE403;
+          map[(y * 32) + x] = 0xE403;
         }
         else
         {
-          map[(i * 32) + j] = 0xE004;
+          map[(y * 32) + x] = 0xE004;
         }
       }
       else
       {
-        new_var = 32;
-        if (i == (c + 1))
+        mapWidth = 32;
+        if (y == (height + 1))
         {
-          if (j == 0)
+          if (x == 0)
           {
-            map[i * new_var] = 0xE803;
+            map[y * mapWidth] = 0xE803;
           }
           else
-            if (j == (b + 1))
+            if (x == (width + 1))
           {
-            map[(i * 32) + j] = 0xEC03;
+            map[(y * 32) + x] = 0xEC03;
           }
           else
           {
-            map[(i * 32) + j] = 0xE804;
+            map[(y * 32) + x] = 0xE804;
           }
         }
         else
-          if (j == 0)
+          if (x == 0)
         {
-          map[i * 32] = 0xE406;
+          map[y * 32] = 0xE406;
         }
         else
-          if (j == (b + 1))
+          if (x == (width + 1))
         {
-          map[(i * 32) + j] = 0xE006;
+          map[(y * 32) + x] = 0xE006;
         }
         else
         {
-          map[(i * 32) + j] = 0xE020;
+          map[(y * 32) + x] = 0xE020;
         }
       }
     }

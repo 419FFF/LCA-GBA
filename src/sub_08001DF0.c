@@ -37,7 +37,7 @@ extern void sub_08018120(void);
 extern void sub_0801835C(s32, s32, s32);
 extern void sub_08004258(void);
 extern void sub_08000DFC(void *, void *);
-extern void sub_08000E74(void);
+extern void CheckCheatCodes(void);
 extern void sub_08012B3C(void);
 extern void sub_0800A020(void);
 extern void sub_080121FC(void *);
@@ -103,7 +103,7 @@ void sub_08001DF0(void)
       }
       if (G->unk1B)
       {
-        sub_08000E74();
+        CheckCheatCodes();
         sub_08012B3C();
         sub_0800A020();
         if (G->unk0 <= 4) G->unk0 = G->unk0 + 1;

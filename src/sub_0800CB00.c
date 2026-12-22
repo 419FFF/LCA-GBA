@@ -1,81 +1,82 @@
 #include "common.h"
 
-typedef struct { u8 pad[0x34]; u16 unk34; } GA;
+typedef struct { u8 pad[0x34]; u16 trapTimer; } GameState;
 typedef struct { u8 pad[0x2A]; u8 unk2A; } GB;
 typedef struct {
     u8 pad30[0x30]; s32 unk30;
     u8 pad34[0xA0 - 0x34]; s32 unkA0;
-    u8 padA4[0x124 - 0xA4]; u8 unk124;
-} N;
+    u8 padA4[0x124 - 0xA4]; u8 isLinked;
+} LinkedObject;
 typedef struct {
-    u8 pad0[0x44]; u8 unk44[0xC];
+    u8 pad0[0x44]; u8 velocity[0xC];
     u8 pad50[0x60 - 0x50]; s32 unk60;
     u8 pad64[0xA0 - 0x64];
-    N *unkA0; N *unkA4;
+    LinkedObject *linkA0; LinkedObject *linkA4;
     u8 padA8[0xD8 - 0xA8];
     s32 unkD8; s32 unkDC;
     u8 padE0[0x124 - 0xE0];
     u8 pad124; u8 unk125;
     u8 pad126[0x12F - 0x126]; u8 unk12F;
-} O;
-extern GA *D_03000A18;
+} Player;
+extern GameState *D_03000A18;
 extern GB *D_03003D38;
-extern void sub_08002F44(s32);
-extern u8 *sub_08003528(s32);
-extern void sub_08004924(void *, void *);
-extern void sub_0800CD24(void);
-extern void sub_0801AE94(void *, s32, s32);
-extern double sub_0801A2A8(s32);
-extern double sub_08019B1C(double, double);
-extern s32 sub_0801A324(double);
+extern void sub_08002F44(s32);             /* play sound effect */
+extern u8 *sub_08003528(s32);              /* spawn object at a position */
+extern void sub_08004924(void *, void *);  /* set update callback */
+extern void sub_0800CD24(void);            /* update of the trapping object */
+extern void sub_0801AE94(void *, s32, s32); /* memset */
+extern double sub_0801A2A8(s32);           /* int to double */
+extern double sub_08019B1C(double, double); /* double multiply */
+extern s32 sub_0801A324(double);           /* double to int */
 
+/* Traps the player: stops them, drops linked objects and spawns the object that holds them until released. */
 void sub_0800CB00(void *arg) {
-#define o ((O *)arg)
-    u16 z = D_03000A18->unk34;
-    if (z != 0)
+#define player ((Player *)arg)
+    u16 timer = D_03000A18->trapTimer;
+    if (timer != 0)
         return;
     {
-        struct ActorFlags { u8 pad[0x138]; u8 flags; } *p;
+        struct ActorFlags { u8 pad[0x138]; u8 flags; } *trap;
         sub_08002F44(2);
-        sub_0801AE94(o->unk44, 0, 12);
+        sub_0801AE94(player->velocity, 0, 12);
         {
-        N *volatile *link = &o->unkA4;
-        N *other = *link;
+        LinkedObject *volatile *link = &player->linkA4;
+        LinkedObject *other = *link;
         if (other != 0) {
             other->unk30 = sub_0801A324(sub_08019B1C(sub_0801A2A8(other->unk30), 51.2));
             other->unkA0 = 0;
-            (*link)->unk124 = 0;
+            (*link)->isLinked = 0;
             *link = 0;
         }
         }
         {
-        N *volatile *link = &o->unkA0;
-        N *other = *link;
+        LinkedObject *volatile *link = &player->linkA0;
+        LinkedObject *other = *link;
         if (other != 0) {
             *(s32 *)((u8 *)other + 0xA4) = 0;
-            (*link)->unk124 = 0;
+            (*link)->isLinked = 0;
             *link = 0;
         }
         }
-        p = (void *)sub_08003528(0);
-        p->flags |= 4;
-        sub_08004924(p, sub_0800CD24);
-        D_03000A18->unk34 = 1;
-        o->unk125 = 0;
+        trap = (void *)sub_08003528(0);
+        trap->flags |= 4;
+        sub_08004924(trap, sub_0800CD24);
+        D_03000A18->trapTimer = 1;
+        player->unk125 = 0;
         {
-        s32 *first = &o->unkD8;
-        s32 *last = &o->unkDC;
+        s32 *first = &player->unkD8;
+        s32 *last = &player->unkDC;
         *last = 0;
         *first = 0;
         {
-            u8 *q = *(u8 **)((u8 *)last - 0x40);
-            if (q != 0 && D_03003D38->unk2A != 0 && o->unk12F != 0) {
-                s32 t = o->unk60;
-                if (t == 0)
-                    *(s32 *)(q + 0xD0) = t;
+            u8 *attached = *(u8 **)((u8 *)last - 0x40);
+            if (attached != 0 && D_03003D38->unk2A != 0 && player->unk12F != 0) {
+                s32 value = player->unk60;
+                if (value == 0)
+                    *(s32 *)(attached + 0xD0) = value;
             }
         }
         }
     }
-#undef o
+#undef player
 }

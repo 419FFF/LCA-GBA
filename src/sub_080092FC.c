@@ -1,67 +1,73 @@
 #include "common.h"
 
-inline int inline_fn(int arg0) { return arg0 + 1; }
+inline int BackDistance(int offset) { return offset + 1; }
 
+/* Decompresses a RefPack (EA) stream, without its header, into dst; returns the number of bytes read. */
 s32 sub_080092FC(u8 *start, s32 unused, u8 *dst)
 {
   u8 *src = start;
-  u8 *p;
-  s32 n;
-  u32 b;
-  u32 c;
-  u32 d;
-  u32 e;
-  u32 o;
+  u8 *match;
+  s32 count;
+  u32 code;
+  u32 byte1;
+  u32 byte2;
+  u32 byte3;
+  u32 control;
   if (src != NULL)
   {
     while (1)
     {
-      b = *src;
-      o = b;
+      code = *src;
+      control = code;
       src++;
-      if (!(b & 0x80))
+      if (!(code & 0x80))
       {
-        c = *(src++);
-        n = b & 3;
-        for (n--; n != (-1); n--) *(dst++) = *(src++);
-        p = dst - ((((o & 0x60) << 3) + c) + 1);
-        o &= 0x1C;
-        n = (o >> 2) + 2;
-        do { if (o || n) *(dst++) = *(p++); else *(dst++) = *(p++); } while ((--n) != (-1));
+        /* 2-byte command: up to 3 literals, then a copy */
+        byte1 = *(src++);
+        count = code & 3;
+        for (count--; count != (-1); count--) *(dst++) = *(src++);
+        match = dst - ((((control & 0x60) << 3) + byte1) + 1);
+        control &= 0x1C;
+        count = (control >> 2) + 2;
+        do { if (control || count) *(dst++) = *(match++); else *(dst++) = *(match++); } while ((--count) != (-1));
         continue;
       }
-      if (!(b & 0x40))
+      if (!(code & 0x40))
       {
-        c = *(src++);
-        d = *(src++);
-        n = c >> 6;
-        for (n--; n != (-1); n--) *(dst++) = *(src++);
-        p = dst - inline_fn(((c & 0x3F) << 8) + d);
-        n = (o & 0x3F) + 3;
-        do { *(dst++) = *(p++); } while ((--n) != (-1));
+        /* 3-byte command */
+        byte1 = *(src++);
+        byte2 = *(src++);
+        count = byte1 >> 6;
+        for (count--; count != (-1); count--) *(dst++) = *(src++);
+        match = dst - BackDistance(((byte1 & 0x3F) << 8) + byte2);
+        count = (control & 0x3F) + 3;
+        do { *(dst++) = *(match++); } while ((--count) != (-1));
         continue;
       }
-      if (!(b & 0x20))
+      if (!(code & 0x20))
       {
-        c = *(src++);
-        d = *(src++);
-        e = *(src++);
-        n = b & 3;
-        for (n--; n != (-1); n--) *(dst++) = *(src++);
-        p = dst - (((((((o & 0x10) << 24) >> 28) << 16) + (c << 8)) + d) + 1);
-        n = (((o & 0xC) << 6) + e) + 4;
-        do { *(dst++) = *(p++); } while ((--n) != (-1));
+        /* 4-byte command */
+        byte1 = *(src++);
+        byte2 = *(src++);
+        byte3 = *(src++);
+        count = code & 3;
+        for (count--; count != (-1); count--) *(dst++) = *(src++);
+        match = dst - (((((((control & 0x10) << 24) >> 28) << 16) + (byte1 << 8)) + byte2) + 1);
+        count = (((control & 0xC) << 6) + byte3) + 4;
+        do { *(dst++) = *(match++); } while ((--count) != (-1));
         continue;
       }
-      b &= 0x1F;
-      if ((u32)(n = b * 4 + 4) <= 0x70)
+      code &= 0x1F;
+      if ((u32)(count = code * 4 + 4) <= 0x70)
       {
-        for (n--; n != (-1); n--) *(dst++) = *(src++);
+        /* literal run */
+        for (count--; count != (-1); count--) *(dst++) = *(src++);
         continue;
       }
-      n = o & 3;
-      for (n--; n != (-1); n--) *(dst++) = *(src++);
-      do { b = 0; } while (0);
+      /* stop command with up to 3 trailing literals */
+      count = control & 3;
+      for (count--; count != (-1); count--) *(dst++) = *(src++);
+      do { code = 0; } while (0);
       break;
     }
   }

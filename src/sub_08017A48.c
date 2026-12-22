@@ -1,70 +1,73 @@
 #include "common.h"
 
-struct R { s16 step; s16 limit; };
-struct S { u32 f0; u8 p0[0x18 - 4]; u32 f18; u32 f1C; u32 f20; u32 f24; u8 p1[0x38 - 0x28]; union { s32 w; struct R r; } f38; s32 f3C; };
-struct A { u8 p[0x10]; u32 f10; u8 q[0x28 - 0x14]; s32 f28; s32 f2C; };
-struct T { u32 f0; u8 pad[0x78]; };
-extern struct S D_03005BC4;
-extern struct A D_030047DC;
-extern struct T D_0300530C[];
-extern void sub_080179CC(void);
-extern void sub_08018864(void);
-extern void sub_08018A2C(void);
+struct Fade { s16 step; s16 maxVolume; };
+struct Music { u32 flags; u8 pad4[0x18 - 4]; u32 tick; u32 samplesPerTick; u32 samplesLeft; u32 ticksPerRow;
+               u8 pad28[0x38 - 0x28]; union { s32 word; struct Fade s; } fade; s32 volume; };
+struct Mixer { u8 pad0[0x10]; u32 samplesPerFrame; u8 pad14[0x28 - 0x14]; s32 soundsActive; s32 channelCount; };
+struct Channel { u32 flags; u8 pad[0x78]; };
+extern struct Music D_03005BC4;
+extern struct Mixer D_030047DC;
+extern struct Channel D_0300530C[];
+extern void sub_080179CC(void);   /* stop the music */
+extern void sub_08018864(void);   /* first tick of a row */
+extern void sub_08018A2C(void);   /* other ticks */
 extern void sub_08018BD4(void);
+#define MixSamples ((void (*)(u32))0x03000001)   /* mixer, copied to the start of IWRAM */
+/* Per-frame sound update: runs the music's ticks and fade, mixing this frame's samples in between. */
 void sub_08017A48(void)
 {
-  struct S *new_var;
-  u32 n;
-  if (D_03005BC4.f0 & 4) return;
-  D_03005BC4.f0 |= 4;
-  if ((D_03005BC4.f0 & 3) == 1)
+  struct Music *fading;
+  u32 samples;
+  if (D_03005BC4.flags & 4) return;              /* already running */
+  D_03005BC4.flags |= 4;
+  if ((D_03005BC4.flags & 3) == 1)
   {
-    n = D_030047DC.f10;
-    if (n != 0)
+    samples = D_030047DC.samplesPerFrame;
+    if (samples != 0)
     {
-      struct S *s = &D_03005BC4;
+      struct Music *music = &D_03005BC4;
       do
       {
-        u32 c;
-        if (s->f20 == 0)
+        u32 tick;
+        if (music->samplesLeft == 0)
         {
-          u32 z;
+          u32 row_tick;
           sub_08018BD4();
-          z = s->f18;
-          if (z == 0)
+          row_tick = music->tick;
+          if (row_tick == 0)
           {
-            struct R r = s->f38.r;
-            s32 d = s->f38.r.step;
-            if (d != 0)
+            struct Fade fade = music->fade.s;
+            s32 step = music->fade.s.step;
+            if (step != 0)
             {
-              s32 k = s->f3C + d;
-              struct T *tp = D_0300530C;
-              new_var = s;
-              if ((d > 0) && (k >= r.limit))
+              s32 value = music->volume + step;
+              struct Channel *channel = D_0300530C;
+              fading = music;
+              if ((step > 0) && (value >= fade.maxVolume))
               {
-                new_var->f3C = r.limit;
-                new_var->f38.w = z;
-                goto fl;
+                fading->volume = fade.maxVolume;
+                fading->fade.word = row_tick;
+                goto updateChannels;
               }
-              if (k > 0)
+              if (value > 0)
               {
-                s->f3C = k;
-                fl:
-                k = D_030047DC.f2C;
-                if (k != 0)
+                music->volume = value;
+                updateChannels:
+                value = D_030047DC.channelCount;
+                if (value != 0)
                 {
                   do
                   {
-                    if (!(tp->f0 & 1)) tp->f0 |= 0x10;
-                    k--;
-                    tp++;
+                    if (!(channel->flags & 1)) channel->flags |= 0x10;
+                    value--;
+                    channel++;
                   }
-                  while (k != 0);
+                  while (value != 0);
                 }
               }
               else
               {
-                goto bad;
+                goto fadedOut;
               }
             }
             sub_08018864();
@@ -73,31 +76,31 @@ void sub_08017A48(void)
           {
             sub_08018A2C();
           }
-          D_03005BC4.f18++;
-          c = D_03005BC4.f18;
-          if (c >= D_03005BC4.f24) D_03005BC4.f18 = 0;
-          D_03005BC4.f20 = D_03005BC4.f1C;
+          D_03005BC4.tick++;
+          tick = D_03005BC4.tick;
+          if (tick >= D_03005BC4.ticksPerRow) D_03005BC4.tick = 0;
+          D_03005BC4.samplesLeft = D_03005BC4.samplesPerTick;
         }
         {
-          u32 m = D_03005BC4.f20;
-          if (m > n) m = n;
-          n -= m;
-          D_03005BC4.f20 -= m;
-          ((void (*)(u32))0x03000001)(m);
+          u32 count = D_03005BC4.samplesLeft;
+          if (count > samples) count = samples;
+          samples -= count;
+          D_03005BC4.samplesLeft -= count;
+          MixSamples(count);
         }
       }
-      while (n != 0);
+      while (samples != 0);
     }
     goto end;
-    bad:
+    fadedOut:
     sub_080179CC();
-    D_03005BC4.f3C = D_03005BC4.f38.r.limit;
-    D_03005BC4.f38.w = 0;
+    D_03005BC4.volume = D_03005BC4.fade.s.maxVolume;
+    D_03005BC4.fade.word = 0;
   }
-  else if (D_030047DC.f28 != 0)
+  else if (D_030047DC.soundsActive != 0)
   {
-    ((void (*)(u32))0x03000001)(D_030047DC.f10);
+    MixSamples(D_030047DC.samplesPerFrame);
   }
   end:
-  D_03005BC4.f0 &= ~4;
+  D_03005BC4.flags &= ~4;
 }

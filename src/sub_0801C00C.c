@@ -1,16 +1,17 @@
 #include "common.h"
 
-extern double sub_0801A398(double);
-extern int sub_0801A12C(double, double);
-extern int sub_0801A0E0(double, double);
-extern char *sub_0801C378(void *, double, int, int, int *, char **, char **);
+extern double sub_0801A398(double);          /* negate */
+extern int sub_0801A12C(double, double);     /* a != b */
+extern int sub_0801A0E0(double, double);     /* a == b */
+extern char *sub_0801C378(void *, double, int, int, int *, char **, char **); /* _dtoa_r */
 
-char *sub_0801C00C(void *data, double value, int ndigits, int flags, char *sign, int *decpt, int ch, int *length) {
-    char *s;
+/* newlib printf's cvt(): converts a double to its digit string for %e, %f and %g. */
+char *sub_0801C00C(void *reent, double value, int ndigits, int flags, char *sign, int *decpt, int ch, int *length) {
+    char *digits;
     char *rve;
     char *bp;
     int mode;
-    char *p;
+    char *end;
     if (ch == 'f')
         mode = 3;
     else {
@@ -23,11 +24,11 @@ char *sub_0801C00C(void *data, double value, int ndigits, int flags, char *sign,
         *sign = '-';
     } else
         *sign = 0;
-    s = sub_0801C378(data, value, mode, ndigits, decpt, &p, &rve);
+    digits = sub_0801C378(reent, value, mode, ndigits, decpt, &end, &rve);
     if ((ch != 'g' && ch != 'G') || (flags & 1)) {
-        bp = s + ndigits;
+        bp = digits + ndigits;
         if (ch == 'f') {
-            if (*s == '0' && sub_0801A12C(value, 0.0))
+            if (*digits == '0' && sub_0801A12C(value, 0.0))
                 *decpt = -ndigits + 1;
             bp += *decpt;
         }
@@ -36,6 +37,6 @@ char *sub_0801C00C(void *data, double value, int ndigits, int flags, char *sign,
         while (rve < bp)
             *rve++ = '0';
     }
-    *length = rve - s;
-    return s;
+    *length = rve - digits;
+    return digits;
 }

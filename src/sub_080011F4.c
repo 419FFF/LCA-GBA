@@ -1,86 +1,93 @@
 #include "common.h"
 
-/* machine draft (m2c) for agbcc -mthumb-interwork -O2, tried by autopilot */
-#ifndef M2C_DEFINES
-#define M2C_DEFINES
-typedef s32 M2C_UNK;
-typedef s8 M2C_UNK8;
-typedef s16 M2C_UNK16;
-typedef s32 M2C_UNK32;
-#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((s8 *)(expr) + (offset)))
-#define M2C_BITWISE(type, expr) ((type)(expr))
-#define M2C_ERROR(desc) (0)
-#define M2C_CARRY 0
-#define M2C_OVERFLOW(a) (0)
-#endif
-
-M2C_UNK sub_080010F8();                             /* extern */
-M2C_UNK sub_08002D08();                             /* extern */
-M2C_UNK sub_0800A1BC();                             /* extern */
-
 typedef struct { s32 x, y; } Position;
 
+typedef struct {
+    u8 pad0[0xC];
+    u32 flags;
+    u8 pad10[6];
+    u8 areaLayout;
+    u8 backAreaLayout;
+    u8 altAreaLayout;
+    u8 backAltAreaLayout;
+    u8 pad1A[0x22 - 0x1A];
+    u8 unk22;
+    u8 pad23[0x38 - 0x23];
+    Position camera;
+    u8 pad40[0x15E - 0x40];
+    u8 framesSinceRedraw;
+} GameState;
+
+extern GameState *D_03000A18;
+extern u8 D_030032AC;
+extern void sub_080010F8(void);
+extern void sub_08002D08(void);
+extern void sub_0800A1BC(void);
+
+#define LAYOUT_SIZE 0x34
+
+/* Per-frame background update: flips the double-buffered layouts, periodically redraws the map and repositions its layout under the camera, then writes the scroll and control registers. */
 void sub_080011F4(void) {
     s32 offset, firstOffset;
-    s32 *temp_r1_3;
-    s32 *temp_r1_4;
-    s32 *temp_r1_5;
-    s32 *temp_r1_6;
-    s32 *temp_r2_5;
-    s32 *temp_r2_6;
-    u8 temp_r2;
-    u8 temp_r4;
-    u8 temp_r7;
-    void *temp_r0;
-    void *temp_r1;
-    void *temp_r1_2;
-    void *temp_r2_2;
-    void *temp_r2_3;
-    void *temp_r2_4;
-    void *temp_r3;
-    void *temp_r4_2;
+    s32 *x;
+    s32 *y;
+    s32 *tileX;
+    s32 *clampedY;
+    s32 *tileY;
+    s32 *clampedX;
+    u8 oldAreaLayout;
+    u8 oldAltAreaLayout;
+    u8 unk22;
+    u8 *clampYBase;
+    GameState *game;
+    GameState *swapped;
+    GameState *current;
+    u8 *xPosition;
+    u8 *yBase;
+    u8 *xBase;
+    u8 *redrawn;
 
-    temp_r1 = *(void **)0x03000A18;
-    temp_r2 = M2C_FIELD(temp_r1, u8 *, 0x16);
-    if (*(u8 *)0x030032AC != 0) {
-        M2C_FIELD(temp_r1, u8 *, 0x16) = (u8) M2C_FIELD(temp_r1, u8 *, 0x17);
-        M2C_FIELD(*(void **)0x03000A18, u8 *, 0x17) = temp_r2;
-        temp_r2_2 = *(void **)0x03000A18;
-        if (!(M2C_FIELD(temp_r2_2, s32 *, 0xC) & 0x10)) {
-            temp_r7 = M2C_FIELD(temp_r2_2, u8 *, 0x22);
-            if (temp_r7 == 0) {
-                if ((u32) M2C_FIELD(temp_r2_2, u8 *, 0x15E) > 3U) {
-                    temp_r4 = M2C_FIELD(temp_r2_2, u8 *, 0x18);
+    game = D_03000A18;
+    oldAreaLayout = game->areaLayout;
+    if (D_030032AC != 0) {
+        game->areaLayout = game->backAreaLayout;
+        D_03000A18->backAreaLayout = oldAreaLayout;
+        current = D_03000A18;
+        if (!(current->flags & 0x10)) {
+            unk22 = current->unk22;
+            if (unk22 == 0) {
+                if (current->framesSinceRedraw > 3) {
+                    oldAltAreaLayout = current->altAreaLayout;
                     sub_080010F8();
-                    temp_r1_2 = *(void **)0x03000A18;
-                    M2C_FIELD(temp_r1_2, u8 *, 0x18) = (u8) M2C_FIELD(temp_r1_2, u8 *, 0x19);
-                    M2C_FIELD(*(void **)0x03000A18, u8 *, 0x19) = temp_r4;
-                    M2C_FIELD(*(void **)0x03000A18, u8 *, 0x15E) = temp_r7;
-                    temp_r4_2 = *(void **)0x03000A18;
-                    firstOffset = M2C_FIELD(temp_r4_2, u8 *, 0x19) * 0x34;
-                    temp_r3 = temp_r4_2 + 0x88;
-                    temp_r2_3 = temp_r3 + firstOffset;
-                    *(Position *)temp_r2_3 = M2C_FIELD(temp_r4_2, Position *, 0x38);
-                    temp_r1_3 = temp_r3 + (M2C_FIELD(temp_r4_2, u8 *, 0x19) * 0x34);
-                    *temp_r1_3 -= 0x18;
-                    offset = M2C_FIELD(temp_r4_2, u8 *, 0x19) * 0x34;
-                    temp_r2_4 = temp_r4_2 + 0x8C;
-                    temp_r1_4 = temp_r2_4 + offset;
-                    *temp_r1_4 -= 0x14;
-                    temp_r1_5 = temp_r3 + (M2C_FIELD(temp_r4_2, u8 *, 0x19) * 0x34);
-                    *temp_r1_5 = (s32) *temp_r1_5 >> 4;
-                    temp_r2_5 = temp_r2_4 + (M2C_FIELD(temp_r4_2, u8 *, 0x19) * 0x34);
-                    *temp_r2_5 = (s32) *temp_r2_5 >> 4;
-                    temp_r2_6 = temp_r3 + (M2C_FIELD(temp_r4_2, u8 *, 0x19) * 0x34);
-                    if ((s32) *temp_r2_6 < 0) {
-                        *temp_r2_6 = 0;
+                    swapped = D_03000A18;
+                    swapped->altAreaLayout = swapped->backAltAreaLayout;
+                    D_03000A18->backAltAreaLayout = oldAltAreaLayout;
+                    D_03000A18->framesSinceRedraw = unk22;
+                    redrawn = (u8 *)D_03000A18;
+                    firstOffset = ((GameState *)redrawn)->backAltAreaLayout * LAYOUT_SIZE;
+                    xBase = redrawn + 0x88;
+                    xPosition = xBase + firstOffset;
+                    *(Position *)xPosition = ((GameState *)redrawn)->camera;
+                    x = (s32 *)(xBase + (((GameState *)redrawn)->backAltAreaLayout * LAYOUT_SIZE));
+                    *x -= 0x18;
+                    offset = ((GameState *)redrawn)->backAltAreaLayout * LAYOUT_SIZE;
+                    yBase = redrawn + 0x8C;
+                    y = (s32 *)(yBase + offset);
+                    *y -= 0x14;
+                    tileX = (s32 *)(xBase + (((GameState *)redrawn)->backAltAreaLayout * LAYOUT_SIZE));
+                    *tileX = *tileX >> 4;
+                    tileY = (s32 *)(yBase + (((GameState *)redrawn)->backAltAreaLayout * LAYOUT_SIZE));
+                    *tileY = *tileY >> 4;
+                    clampedX = (s32 *)(xBase + (((GameState *)redrawn)->backAltAreaLayout * LAYOUT_SIZE));
+                    if (*clampedX < 0) {
+                        *clampedX = 0;
                     }
-                    temp_r0 = *(void **)0x03000A18;
-                    offset = M2C_FIELD(temp_r0, u8 *, 0x19) * 0x34;
-                    temp_r0 += 0x8C;
-                    temp_r1_6 = temp_r0 + offset;
-                    if ((s32) *temp_r1_6 < 0) {
-                        *temp_r1_6 = 0;
+                    clampYBase = (u8 *)D_03000A18;
+                    offset = ((GameState *)clampYBase)->backAltAreaLayout * LAYOUT_SIZE;
+                    clampYBase += 0x8C;
+                    clampedY = (s32 *)(clampYBase + offset);
+                    if (*clampedY < 0) {
+                        *clampedY = 0;
                     }
                 }
                 sub_0800A1BC();

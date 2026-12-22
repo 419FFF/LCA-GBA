@@ -5,82 +5,84 @@ typedef struct
   s32 x;
   s32 y;
   s32 z;
-} V3;
-struct G
+} Vec3;
+struct Level
 {
   u8 pad[0x100];
-  V3 *p100;
-  V3 *p104;
+  Vec3 *spotA;
+  Vec3 *spotB;
 };
-struct O
+struct Actor
 {
   u8 pad[0x20];
-  V3 pos;
+  Vec3 pos;
   u8 pad2[0x13E - 0x2C];
-  u8 f13E;
+  u8 direction;
 };
-struct H
+struct ActorPair
 {
-  s32 a;
-  struct O *b;
+  s32 first; /* a struct Actor *, held as an integer */
+  struct Actor *second;
 };
-extern struct G *D_03000A18;
-extern struct H D_03000A1C;
-V3 *sub_0800C564(V3 *out, struct O *o)
+extern struct Level *D_03000A18; /* current level */
+extern struct ActorPair D_03000A1C;
+
+/* Turns one actor of the pair to direction 3 and returns in *out whichever of the level's two spots the other actor is not standing near. */
+Vec3 *sub_0800C564(Vec3 *out, struct Actor *actor)
 {
-  V3 pos;
-  V3 cur;
+  Vec3 otherPos;
+  Vec3 spot;
   s32 dx;
   s32 dz;
-  s32 t;
-  s32 a;
-  o->f13E = 3;
-  a = D_03000A1C.a;
-  t = a ^ ((s32) o);
-  if (((-t) | t) >= 0)
+  s32 diff;
+  s32 first;
+  actor->direction = 3;
+  first = D_03000A1C.first;
+  diff = first ^ ((s32) actor);
+  if (((-diff) | diff) >= 0)
   {
-    cur = *D_03000A18->p104;
-    pos = D_03000A1C.b->pos;
-    dx = pos.x - cur.x;
+    spot = *D_03000A18->spotB;
+    otherPos = D_03000A1C.second->pos;
+    dx = otherPos.x - spot.x;
     if (dx < 0)
     {
       dx = -dx;
     }
-    dz = pos.z - cur.z;
+    dz = otherPos.z - spot.z;
     if (dz < 0)
     {
       dz = -dz;
     }
     if (!(((u32) (dx + dz)) <= 0x2000))
     {
-      *out = cur;
+      *out = spot;
     }
     else
     {
-      *out = *D_03000A18->p100;
+      *out = *D_03000A18->spotA;
     }
   }
   else
   {
-    cur = *D_03000A18->p100;
-    pos = ((struct O *) a)->pos;
-    dx = pos.x - cur.x;
+    spot = *D_03000A18->spotA;
+    otherPos = ((struct Actor *) first)->pos;
+    dx = otherPos.x - spot.x;
     if (dx < 0)
     {
       dx = -dx;
     }
-    dz = pos.z - cur.z;
+    dz = otherPos.z - spot.z;
     if (dz < 0)
     {
       dz = -dz;
     }
     if (((u32) (dx + dz)) > 0x2000)
     {
-      *out = cur;
+      *out = spot;
     }
     else
     {
-      *out = *D_03000A18->p104;
+      *out = *D_03000A18->spotB;
     }
   }
   return out;

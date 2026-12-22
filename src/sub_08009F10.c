@@ -13,42 +13,43 @@ static inline u8 Read8(u8 **pp)
   return v;
 }
 
+// Advances the animated background tile rectangles of both layers and writes each current frame into its tilemap.
 void sub_08009F10(void)
 {
-  u8 i;
-  for (i = 0; i < 2; i++)
+  u8 layer;
+  for (layer = 0; layer < 2; layer++)
   {
-    u8 *p;
-    u16 *a;
-    u16 *b;
-    u32 n;
-    u8 j;
-    p = D_03003E1C[i];
-    if (p == 0) continue;
-    if (i == 0) { a = D_03003D4C; b = D_03003D44; }
-    else { a = D_03003D50; b = D_03003D48; }
-    if (p == 0) continue;
-    n = *((u32 *) p);
-    p = p + 4;
-    for (j = 0; j < n; j++)
+    u8 *data;
+    u16 *timers;
+    u16 *tilemap;
+    u32 count;
+    u8 anim;
+    data = D_03003E1C[layer];
+    if (data == 0) continue;
+    if (layer == 0) { timers = D_03003D4C; tilemap = D_03003D44; }
+    else { timers = D_03003D50; tilemap = D_03003D48; }
+    if (data == 0) continue;
+    count = *((u32 *) data);
+    data = data + 4;
+    for (anim = 0; anim < count; anim++)
     {
-      s32 add = Read8(&p);
-      s32 w = Read8(&p);
-      s32 h = Read8(&p);
-      s32 wrap = Read8(&p);
-      u16 base = *((u16 *) p);
-      u16 t = *((u16 *) (p + ((a[j] >> 8) * 4)));
+      s32 speed = Read8(&data);
+      s32 width = Read8(&data);
+      s32 height = Read8(&data);
+      s32 frameCount = Read8(&data);
+      u16 mapPos = *((u16 *) data);
+      u16 tile = *((u16 *) (data + ((timers[anim] >> 8) * 4)));
       s32 y;
       s32 x;
-      for (y = 0; y < h; y++)
-        for (x = 0; x < w; x++)
+      for (y = 0; y < height; y++)
+        for (x = 0; x < width; x++)
         {
-          u16 k = (y << 5) + x;
-          b[base + k] = t + k;
+          u16 offset = (y << 5) + x;
+          tilemap[mapPos + offset] = tile + offset;
         }
-      a[j] += add;
-      if (a[j] >= (wrap << 8)) a[j] = a[j] - (wrap << 8);
-      p += wrap * 4;
+      timers[anim] += speed;
+      if (timers[anim] >= (frameCount << 8)) timers[anim] = timers[anim] - (frameCount << 8);
+      data += frameCount * 4;
     }
   }
 }

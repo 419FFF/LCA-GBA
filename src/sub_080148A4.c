@@ -1,78 +1,87 @@
 #include "common.h"
 
-extern struct 
+#define BOX_WIDTH 0x1C
+#define BOX_ROWS 2
+#define BOX_TOP_ROW 0x11
+#define LINE_BREAK '*'
+#define KEY_A 1
+#define KEYS_EXCEPT_A 0x3FE
+
+extern struct
 {
   u8 pad[0x36];
   s16 f36;
 } *D_03000A18;
-extern u8 D_030005CC[];
-extern vu16 D_030009D0;
-extern void sub_080006FC(u8 *, s16, s16, s32, s32);
-int sub_080148A4(u8 *p, u8 **out)
+extern u8 D_030005CC[];             /* text buffer */
+extern vu16 D_030009D0;             /* keys pressed */
+extern void sub_080006FC(u8 *, s16, s16, s32, s32);   /* draws a string */
+
+/* Prints one word-wrapped page of a text box. Returns 1 to close the box; A sets *nextPage if text remains. */
+int sub_080148A4(u8 *text, u8 **nextPage)
 {
-  s32 x = 0;
-  s32 y = 0;
-  u8 c;
+  s32 column = 0;
+  s32 line = 0;
+  u8 ch;
   D_03000A18->f36 = 0xFFFC;
-  while ((c = *p) != 0)
+  while ((ch = *text) != 0)
   {
-    u16 len = 0;
-    u8 *q = p;
-    if (x > 0x1B)
+    u16 wordLength = 0;
+    u8 *wordEnd = text;
+    if (column > BOX_WIDTH - 1)
     {
-      x = 0;
-      y++;
+      column = 0;
+      line++;
     }
-    if (y > 1)
+    if (line > BOX_ROWS - 1)
     {
       break;
     }
-    while ((((*q) != 0x20) && ((*q) != 0x2A)) && ((*q) != 0))
+    while ((((*wordEnd) != ' ') && ((*wordEnd) != LINE_BREAK)) && ((*wordEnd) != 0))
     {
-      len++;
-      q++;
+      wordLength++;
+      wordEnd++;
     }
 
-    if ((x + len) > 0x1C)
+    if ((column + wordLength) > BOX_WIDTH)
     {
-      x = 0x1C;
+      column = BOX_WIDTH;
       continue;
     }
-    if ((*p) == 0x2A)
+    if ((*text) == LINE_BREAK)
     {
-      x = 0x1C;
+      column = BOX_WIDTH;
     }
     else
-      if ((*p) == 0x20)
+      if ((*text) == ' ')
     {
-      if (x != 0)
+      if (column != 0)
       {
-        x++;
+        column++;
       }
     }
     else
     {
-      D_030005CC[0] = *p;
+      D_030005CC[0] = *text;
       D_030005CC[1] = 0;
-      x++;
-      sub_080006FC(D_030005CC, x, y + 0x11, 0xE, 0);
+      column++;
+      sub_080006FC(D_030005CC, column, line + BOX_TOP_ROW, 0xE, 0);
     }
-    p++;
+    text++;
   }
 
-  if (D_030009D0 & 1)
+  if (D_030009D0 & KEY_A)
   {
-    if (!(*p))
+    if (!(*text))
     {
-      goto yes;
+      goto close;
     }
-    *out = p;
+    *nextPage = text;
   }
-  if (!(D_030009D0 & 0x3FE))
+  if (!(D_030009D0 & KEYS_EXCEPT_A))
   {
     return 0;
   }
-  yes:
+  close:
   return 1;
 
 }

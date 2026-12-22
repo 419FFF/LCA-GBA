@@ -1,64 +1,66 @@
 #include "common.h"
 
-typedef struct { u8 p0[18]; u8 x12; } G;
+typedef struct { u8 p0[18]; u8 particleType; } Game;
 typedef struct {
-  u8 p0[20]; s32 x14; s32 x18; s32 x1c; s32 x20; s32 x24; s32 x28; s32 x2c; s32 x30;
-  u8 p34[258 - 52]; s16 x102; u8 p104[292 - 260]; u8 x124; u8 p125[296 - 293]; u8 x128;
-  u8 p129[300 - 297]; u8 x12c; u8 p12d[312 - 301]; u8 x138;
-} Obj;
-extern G *D_03000A18;
-extern Obj *D_03004314[];
-extern u8 D_0300652C;
-extern u8 sub_08000DC8(void);
-extern Obj *sub_08003528(s32);
-extern void sub_0800431C(Obj *, u16, s32);
-extern void sub_08004924(Obj *, void *);
-extern void sub_0801561C(void);
-extern void sub_0801564C(void);
-extern u32 sub_080195D0(u8, u8);
+  u8 p0[20]; s32 worldX; s32 worldY; s32 x1c; s32 screenX; s32 screenY; s32 x28; s32 speedX; s32 speedY;
+  u8 p34[258 - 52]; s16 frame; u8 p104[292 - 260]; u8 x124; u8 p125[296 - 293]; u8 x128;
+  u8 p129[300 - 297]; u8 frameCount; u8 p12d[312 - 301]; u8 flags;
+} Object;
+extern Game *D_03000A18;
+extern Object *D_03004314[];    /* the particle objects */
+extern u8 D_0300652C;           /* particles exist */
+extern u8 sub_08000DC8(void);                       /* random byte */
+extern Object *sub_08003528(s32);                   /* spawn object */
+extern void sub_0800431C(Object *, u16, s32);       /* set animation */
+extern void sub_08004924(Object *, void *);         /* set update callback */
+extern void sub_0801561C(void);                     /* update: jumps to random spots */
+extern void sub_0801564C(void);                     /* update: drifts */
+extern u32 sub_080195D0(u8, u8);                    /* modulo */
 
-void sub_080153BC(u16 arg)
+/* Spawns 8 background particles at random positions; the level's particle type picks how they move. */
+void sub_080153BC(u16 animation)
 {
   u16 i;
-  Obj *o;
+  Object *obj;
 
   for (i = 0; i < 8; i++)
   {
-    o = sub_08003528(0);
-    if (D_03000A18->x12 == 3)
+    obj = sub_08003528(0);
+    if (D_03000A18->particleType == 3)
     {
-      o->x20 = o->x14 = sub_08000DC8();
-      o->x24 = o->x18 = sub_08000DC8();
-      o->x2c = (u8)sub_080195D0(sub_08000DC8(), 3) + 1;
-      o->x30 = sub_08000DC8() % 2 + 1;
-      sub_08004924(o, sub_0801564C);
-      sub_0800431C(o, arg, 10);
+      obj->screenX = obj->worldX = sub_08000DC8();
+      obj->screenY = obj->worldY = sub_08000DC8();
+      obj->speedX = (u8)sub_080195D0(sub_08000DC8(), 3) + 1;
+      obj->speedY = sub_08000DC8() % 2 + 1;
+      sub_08004924(obj, sub_0801564C);
+      sub_0800431C(obj, animation, 10);
     }
-    if (D_03000A18->x12 == 2)
+    if (D_03000A18->particleType == 2)
     {
-      o->x20 = o->x14 = sub_08000DC8();
-      o->x24 = o->x18 = sub_08000DC8();
+      obj->screenX = obj->worldX = sub_08000DC8();
+      obj->screenY = obj->worldY = sub_08000DC8();
       sub_08000DC8();
-      o->x2c = 1;
-      o->x30 = sub_08000DC8() % 2 + 1;
-      sub_08004924(o, sub_0801564C);
-      sub_0800431C(o, arg, 0);
+      obj->speedX = 1;
+      obj->speedY = sub_08000DC8() % 2 + 1;
+      sub_08004924(obj, sub_0801564C);
+      sub_0800431C(obj, animation, 0);
     }
-    if (D_03000A18->x12 == 1)
+    if (D_03000A18->particleType == 1)
     {
-      o->x20 = o->x14 = sub_08000DC8();
-      o->x24 = o->x18 = sub_08000DC8();
-      sub_08004924(o, sub_0801561C);
-      sub_0800431C(o, arg, 10);
+      obj->screenX = obj->worldX = sub_08000DC8();
+      obj->screenY = obj->worldY = sub_08000DC8();
+      sub_08004924(obj, sub_0801561C);
+      sub_0800431C(obj, animation, 10);
     }
     {
+      /* random starting frame */
       s32 r = ((s32 (*)(void))sub_08000DC8)();
-      u8 *p = &o->x12c;
-      o->x102 = sub_080195D0(r, *p) << 8;
+      u8 *frameCount = &obj->frameCount;
+      obj->frame = sub_080195D0(r, *frameCount) << 8;
     }
-    o->x128 = 13;
-    o->x138 = 4 | o->x138;
-    D_03004314[i] = o;
+    obj->x128 = 13;
+    obj->flags = 4 | obj->flags;
+    D_03004314[i] = obj;
   }
   D_0300652C = 1;
 }

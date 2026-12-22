@@ -2,20 +2,20 @@
 
 typedef struct 
 {
-  u8 pad0[4];
-  vs32 unk4;
+  u8 unk0[4];
+  vs32 tick;
   vs32 unk8;
   vs32 unkC;
   vs32 unk10;
   s16 unk14;
-  u8 pad16[8];
+  u8 unk16[8];
   s16 unk1E;
   volatile s16 unk20;
-  u8 pad22[2];
+  u8 unk22[2];
   volatile s16 unk24;
-} S;
-extern S D_030045DC;
-extern vu16 D_03006554;
+} LinkState;
+extern LinkState D_030045DC;
+extern vu16 D_03006554; /* link interrupt is running */
 extern vu16 D_030046D4[2][16];
 extern vu16 D_03004754[2][16];
 extern vu16 D_03004604[16];
@@ -26,14 +26,15 @@ extern vu16 D_030046CE;
 extern vu16 D_030046D0;
 extern vu8 D_030046C8;
 extern u16 D_03004684[6];
+/* Resets the link cable buffers and state, waiting for the next link tick if the link is running. */
 void sub_08016FF4(void)
 {
   u16 i;
-  s32 t;
+  s32 tick;
   if (D_03006554 != 0)
   {
-    t = D_030045DC.unk4;
-    while (t == D_030045DC.unk4) { ; }
+    tick = D_030045DC.tick;
+    while (tick == D_030045DC.tick) { ; }
   }
   for (i = 0; i <= 0xF; i++)
   {
@@ -60,8 +61,8 @@ void sub_08016FF4(void)
   D_030045DC.unk1E = 3;
   if (D_03006554 != 0)
   {
-    t = D_030045DC.unk4;
-    while (t == D_030045DC.unk4) { ; }
+    tick = D_030045DC.tick;
+    while (tick == D_030045DC.tick) { ; }
   }
   D_030045DC.unk20 = 1;
   D_030045DC.unk8 = 0;
