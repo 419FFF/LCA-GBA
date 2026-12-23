@@ -16,7 +16,7 @@ M2C_UNK sub_080006FC(s32, s32, s32, s32, s32);
 s32 sub_08000D58(s32);
 M2C_UNK sub_08012680(s32, u8, s32);
 u8 sub_0801AF24(s32, s32, s32);
-void sub_08012848(void)
+void DrawTwoItemMenu(void)
 {
   s32 temp_r4;
   s32 temp_r4_2;

@@ -102,8 +102,28 @@ struct SoundMixer {
     s32 stereo;        // 0x14
     u32 unk18;
     s8 *clipTable;     // 0x1C: maps a summed sample to the 8-bit output, 256 entries per channel
-    u8 unk20[0xC];
-    u32 numChannels;   // 0x2C
+    u8 unk20[8];
+    u32 sfxChannels;   // 0x28
+    u32 numChannels;   // 0x2C: music channels, first in gMixerChannels
+};
+
+#define MIXER_CHANNEL_FREE 1
+
+struct MixerChannel {
+    u32 status;
+    u8 unk4[0x78];
+};
+
+/* Module music player state (gMusicPlayer). */
+struct MusicPlayer {
+    u32 flags;
+    u8 unk4[0x1C];
+    u32 sampleCounter; // 0x20
+    u8 unk24[0x14];
+    u32 unk38;         // on stop, its high half moves to unk3C
+    u32 unk3C;
+    u8 unk40[8];
+    u32 patterns;      // 0x48: allocated table of pattern addresses
 };
 
 /* A moving game object (player, enemies...). Positions are whole units on x/y/z, y is up. */
@@ -115,9 +135,19 @@ struct GameObject {
     u32 flags;             // 0x64
     u8 unk68[0xC];
     s32 speed;             // 0x74: 8.8 scale applied to a heading vector
-    u8 unk78[0xC6];
+    u8 unk78[0x96];
+    u16 pulsePhase;        // 0x10E: gSineTable index of the scale pulse
+    u16 angle;             // 0x110
+    u16 scale;             // 0x112: 8.8, 0x100 = normal size
+    u16 spinSpeed;         // 0x114
+    s16 pulseSpeed;        // 0x116: pulsePhase step per update
+    u8 unk118[0x26];
     s8 direction;          // 0x13E: one of four facing quadrants
 };
+
+#define SINE_MASK 0xFF       // gSineTable: 256 steps per turn, amplitude 0x100
+#define SCALE_NORMAL 0x100
+extern s16 gSineTable[];
 
 #define ANGLE_QUARTER 0x4000  // BIOS ArcTan2 angle units, 0x10000 = full turn
 

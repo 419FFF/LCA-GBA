@@ -1,6 +1,6 @@
 #include "common.h"
 
-void *sub_0801AE34(void *dst0, const void *src0, unsigned len) {
+void *memcpy(void *dst0, const void *src0, unsigned len) {
  char *dst = dst0;
  const char *src = src0;
  if (len >= 16 && !(((long)src | (long)dst) & 3)) {

@@ -22,7 +22,7 @@ extern u16 D_030009D0;
 extern void sub_0801AE94(s32, s32, s32);
 extern void sub_0801AF24(void *, s32);
 extern u16 sub_080006FC(void *, s32, s32, s32, s32);
-extern void sub_0801AE34(s32, s32, s32);
+extern void memcpy(s32, s32, s32);
 
 // Scrolls a block of text up the screen row by row; a key press or the last line scrolling past ends it.
 void sub_08014980(s32 textId) {
@@ -51,7 +51,7 @@ void sub_08014980(s32 textId) {
         src = (row << 6) + textBuf;
         do {
             if (line >= 0) {
-                sub_0801AE34(dest, src, 0x40);
+                memcpy(dest, src, 0x40);
             }
             src += 0x40;
             row++;

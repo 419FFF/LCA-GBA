@@ -2,7 +2,7 @@
 
 typedef struct B { int pad0; int k; int max; int pad1; int n; u32 d[1]; } B;
 extern B *sub_0801DEEC(void *, int);
-extern void sub_0801AE34(void *, void *, int);
+extern void memcpy(void *, void *, int);
 extern void sub_0801DF44(void *, B *);
 B *sub_0801DF5C(void *ctx, B *b, u32 m, u32 c)
 {
@@ -20,7 +20,7 @@ B *sub_0801DF5C(void *ctx, B *b, u32 m, u32 c)
     if (c != 0) {
         if (n >= b->max) {
             B *nb = sub_0801DEEC(ctx, b->k + 1);
-            sub_0801AE34((char *)nb + 0xC, (char *)b + 0xC, b->n * 4 + 8);
+            memcpy((char *)nb + 0xC, (char *)b + 0xC, b->n * 4 + 8);
             sub_0801DF44(ctx, b);
             b = nb;
         }
