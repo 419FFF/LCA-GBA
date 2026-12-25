@@ -1,31 +1,35 @@
 #include "common.h"
 
-typedef struct F
-{
-  u8 *p;
-  s32 r;
-  s32 w;
-  s16 flags;
-  s16 file;
-  u8 *base;
-  s32 size;
-  s32 pad18;
-  s32 pad1C;
-  s32 pad20;
-  s32 pad24;
-  u8 pad28[0x2C];
-  struct R *reent;
-} F;
-typedef struct R
-{
-  u8 pad[0x38];
-  s32 init;
-} R;
-extern R *D_03006844;
-extern s32 sub_0801937C(s32, u8 *, s32, s32);
-extern void sub_0801D200(R *);
-extern s32 sub_0801D70C(R *, s32 (*)(F *));
-s32 sub_0801D070(F *fp)
+/* Standard I/O FILE object (newlib-compatible layout). */
+typedef struct File {
+    u8 *p;              /* 0x00: next write position */
+    s32 r;              /* 0x04: read count */
+    s32 w;              /* 0x08: write count */
+    s16 flags;          /* 0x0C: 8 = write mode, 3 = line/unbuffered, 0x40 = error */
+    s16 file;           /* 0x0E */
+    u8 *base;           /* 0x10: buffer base */
+    s32 size;           /* 0x14: buffer size */
+    s32 lbfsize;        /* 0x18 */
+    void *cookie;       /* 0x1C */
+    void *read;         /* 0x20 */
+    s32 (*write)(void *, const u8 *, s32); /* 0x24 */
+    u8 pad28[0x2C];     /* 0x28..0x53 */
+    struct Reent *reent;/* 0x54 */
+} File;
+
+typedef struct Reent {
+    u8 pad[0x38];
+    s32 init;           /* 0x38: non-zero once the standard streams are initialised */
+} Reent;
+
+extern Reent *D_03006844; /* global reent state owning the FILEs */
+extern s32 sub_0801937C(void *cookie, u8 *buf, s32 len, s32 (*writeFn)(void *, const u8 *, s32)); /* call_via_r3 */
+extern void sub_0801D200(Reent *);               /* __sinit: initialise the standard FILEs */
+extern s32 sub_0801D70C(Reent *, s32 (*)(File *)); /* fwalk: call cb on each open FILE */
+
+/* fflush: flush fp's pending write buffer through its write callback; when
+ * fp is NULL, flush every FILE in the global reent's list. */
+s32 sub_0801D070(File *fp)
 {
   u8 *p;
   s32 n;
@@ -52,7 +56,7 @@ s32 sub_0801D070(F *fp)
     {
       do
       {
-        fl = sub_0801937C(fp->pad1C, p, n, fp->pad24);
+        fl = sub_0801937C(fp->cookie, p, n, fp->write);
         if (fl <= 0)
         {
           u16 m = 0x40;

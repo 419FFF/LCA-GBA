@@ -1,40 +1,49 @@
 #include "common.h"
 
-typedef struct B { struct B *next; } B;
-typedef struct { u8 pad[0x48]; B *p5s; } R;
-extern s32 D_0840A778[];
-extern B *sub_0801DF5C(R *, B *, s32, s32);
-extern B *sub_0801E154(R *, s32);
-extern B *sub_0801E168(R *, B *, B *);
-extern void sub_0801DF44(R *, B *);
+/* Decompiled newlib dtoa helper (__pow5mult): multiplies bigint b by 5^k,
+ * using cached powers-of-five bigints and building a new one when needed. */
+struct Bigint {
+    struct Bigint *next; /* 0x00 */
+};
 
-B *sub_0801E2D4(R *r, B *b, s32 k)
+struct Reent {
+    u8 pad[0x48];
+    struct Bigint *p5s;  /* 0x48: cache of powers of five, linked by next */
+};
+
+extern s32 D_0840A778[];      /* p05 = {5, 25, 125} */
+extern struct Bigint *sub_0801DF5C(struct Reent *, struct Bigint *, s32, s32); /* __multadd */
+extern struct Bigint *sub_0801E154(struct Reent *, s32);                       /* i2b: small int to bigint */
+extern struct Bigint *sub_0801E168(struct Reent *, struct Bigint *, struct Bigint *); /* mult */
+extern void sub_0801DF44(struct Reent *, struct Bigint *);                     /* __Bfree */
+
+struct Bigint *__pow5mult(struct Reent *reent, struct Bigint *b, s32 exponent)
 {
-    B *p5, *p51, *t;
+    struct Bigint *p5, *nextP5, *product;
     s32 i;
-    if ((i = k & 3) != 0)
-        b = sub_0801DF5C(r, b, D_0840A778[i - 1], 0);
-    if (!(k >>= 2))
+    if ((i = exponent & 3) != 0)
+        b = sub_0801DF5C(reent, b, D_0840A778[i - 1], 0);
+    if (!(exponent >>= 2))
         return b;
-    if (!(p5 = r->p5s)) {
-        p51 = p5;
-        p5 = r->p5s = sub_0801E154(r, 0x271);
-        p5->next = p51;
+    if (!(p5 = reent->p5s)) {
+        nextP5 = p5;
+        p5 = reent->p5s = sub_0801E154(reent, 0x271); /* 625 */
+        p5->next = nextP5;
     }
     for (;;) {
-        if (k & 1) {
-            t = sub_0801E168(r, b, p5);
-            sub_0801DF44(r, b);
-            b = t;
+        if (exponent & 1) {
+            product = sub_0801E168(reent, b, p5);
+            sub_0801DF44(reent, b);
+            b = product;
         }
-        if (!(k >>= 1))
+        if (!(exponent >>= 1))
             break;
-        if (!(p51 = p5->next)) {
-            p51 = sub_0801E168(r, p5, p5);
-            p5->next = p51;
-            p51->next = 0;
+        if (!(nextP5 = p5->next)) {
+            nextP5 = sub_0801E168(reent, p5, p5);
+            p5->next = nextP5;
+            nextP5->next = 0;
         }
-        p5 = p51;
+        p5 = nextP5;
     }
     return b;
 }

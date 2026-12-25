@@ -1,13 +1,23 @@
 #include "common.h"
 
-typedef struct B { int pad0; int k; int max; int pad1; int n; u32 d[1]; } B;
-extern B *sub_0801DEEC(void *, int);
+/* Decompiled newlib dtoa big-integer helper (__multadd): computes b = b * m + c,
+ * growing the bigint through the arena when the multiply leaves a final carry. */
+struct Bigint {
+    struct Bigint *next; /* 0x00 */
+    int k;               /* 0x04: size class */
+    int maxwds;          /* 0x08: allocated word count */
+    int sign;            /* 0x0C */
+    int wds;             /* 0x10: used word count */
+    u32 x[1];            /* 0x14: words, least significant first */
+};
+extern struct Bigint *sub_0801DEEC(void *, int);     /* __Balloc: allocate a bigint of size class k */
 extern void memcpy(void *, void *, int);
-extern void sub_0801DF44(void *, B *);
-B *sub_0801DF5C(void *ctx, B *b, u32 m, u32 c)
+extern void sub_0801DF44(void *, struct Bigint *);   /* __Bfree: return a bigint to the arena */
+
+struct Bigint *sub_0801DF5C(void *ctx, struct Bigint *b, u32 m, u32 c)
 {
-    int n = b->n;
-    u32 *p = b->d;
+    int n = b->wds;
+    u32 *p = b->x;
     int i = 0;
     do {
         u32 w = *p;
@@ -18,14 +28,14 @@ B *sub_0801DF5C(void *ctx, B *b, u32 m, u32 c)
         i++;
     } while (i < n);
     if (c != 0) {
-        if (n >= b->max) {
-            B *nb = sub_0801DEEC(ctx, b->k + 1);
-            memcpy((char *)nb + 0xC, (char *)b + 0xC, b->n * 4 + 8);
+        if (n >= b->maxwds) {
+            struct Bigint *nb = sub_0801DEEC(ctx, b->k + 1);
+            memcpy((char *)nb + 0xC, (char *)b + 0xC, b->wds * 4 + 8);
             sub_0801DF44(ctx, b);
             b = nb;
         }
-        b->d[n] = c;
-        b->n = ++n;
+        b->x[n] = c;
+        b->wds = ++n;
     }
     return b;
 }

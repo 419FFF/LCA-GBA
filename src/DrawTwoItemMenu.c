@@ -1,48 +1,56 @@
 #include "common.h"
 
-#ifndef M2C_DEFINES
-#define M2C_DEFINES
-#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((s8 *)(expr) + (offset)))
-#define M2C_BITWISE(type, expr) ((type)(expr))
-#define M2C_ERROR(desc) (0)
-#define M2C_CARRY 0
-#define M2C_OVERFLOW(a) (0)
-#endif
-typedef s32 M2C_UNK;
-typedef s8 M2C_UNK8;
-typedef s16 M2C_UNK16;
-typedef s32 M2C_UNK32;
-M2C_UNK sub_080006FC(s32, s32, s32, s32, s32);
-s32 sub_08000D58(s32);
-M2C_UNK sub_08012680(s32, u8, s32);
-u8 sub_0801AF24(s32, s32, s32);
+/* The active menu: its text lines are pointers stored 0x14 bytes apart. */
+struct MenuTextLines {
+    u8 pad0[4];
+    s32 line0;      /* 0x04 */
+    u8 pad1[0x10];
+    s32 line1;      /* 0x18 */
+};
+
+struct MenuState {
+    u8 pad0[0xC];
+    struct MenuTextLines *lines; /* 0x0C */
+};
+
+extern struct MenuState *D_0300410C;   /* current menu */
+extern u8 D_030005CC[];                /* scratch buffer for the extra text line */
+extern const char D_08033C54[];        /* "%s" */
+extern u8 D_0801AF24(char *, const char *, ...); /* sprintf-like, returns length */
+extern u8 *D_08000D58(s32);            /* one line of the current language's text entry 0x68 */
+extern void D_08012680(s32, u8, s32);  /* text box frame: row, width, height */
+extern u16 D_080006FC(u8 *, s16, s16, u8, s32); /* draw a string at tile (x, y) */
+
+/* Writes the two item lines and an extra line into their buffers, draws a box as
+ * wide as the longest line, then draws the extra line centred at row 6. */
 void DrawTwoItemMenu(void)
 {
-  s32 temp_r4;
-  s32 temp_r4_2;
-  u8 temp_r0;
-  u8 temp_r0_2;
-  u8 temp_r0_3;
-  u8 var_r5;
-  var_r5 = 0;
-  temp_r4 = *((s32 *) (((s8 *) (*((void **) (((s8 *) (*((void **) 0x0300410C))) + 0xC)))) + 4));
-  temp_r4_2 = 0U;
-  temp_r0 = sub_0801AF24(temp_r4, 0x08033C54, sub_08000D58(0x23));
-  if (((u32) temp_r0) > temp_r4_2)
+  s32 dest0;
+  s32 dest1;
+  u8 len0;
+  u8 len1;
+  u8 len2;
+  u8 width;
+
+  width = 0;
+  dest0 = D_0300410C->lines->line0;
+  dest1 = 0U;
+  len0 = D_0801AF24((char *) dest0, D_08033C54, D_08000D58(0x23));
+  if (((u32) len0) > dest1)
   {
-    var_r5 = temp_r0;
+    width = len0;
   }
-  temp_r4_2 = *((s32 *) (((s8 *) (*((void **) (((s8 *) (*((void **) 0x0300410C))) + 0xC)))) + 0x18));
-  temp_r0_2 = sub_0801AF24(temp_r4_2, 0x08033C54, sub_08000D58(0x22));
-  if (((u32) temp_r0_2) > ((u32) var_r5))
+  dest1 = D_0300410C->lines->line1;
+  len1 = D_0801AF24((char *) dest1, D_08033C54, D_08000D58(0x22));
+  if (((u32) len1) > ((u32) width))
   {
-    var_r5 = temp_r0_2;
+    width = len1;
   }
-  temp_r0_3 = sub_0801AF24(0x030005CC, 0x08033C54, sub_08000D58(0x59));
-  if (((u32) temp_r0_3) > ((u32) var_r5))
+  len2 = D_0801AF24((char *) D_030005CC, D_08033C54, D_08000D58(0x59));
+  if (((u32) len2) > ((u32) width))
   {
-    var_r5 = temp_r0_3;
+    width = len2;
   }
-  sub_08012680(6, var_r5, 5);
-  sub_080006FC(0x030005CC, -1, 6, 0xE, 0);
+  D_08012680(6, width, 5);
+  D_080006FC(D_030005CC, -1, 6, 0xE, 0);
 }
